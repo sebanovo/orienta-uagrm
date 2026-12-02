@@ -1,0 +1,24 @@
+# Entorno
+.env
+
+# Python / Django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+staticfiles/
+media/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+
+# Herramientas
+.npm-cache/
+.pip-cache/
+.tmp-*/
+.DS_Store
+Thumbs.db

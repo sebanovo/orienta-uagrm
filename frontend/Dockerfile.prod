@@ -1,0 +1,35 @@
+FROM node:24-alpine AS build
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000
+
+COPY . .
+
+# La app usa base relativa (/api); el proxy inverso la resuelve en producción.
+# Estos argumentos llegan desde el .env de la raíz vía docker-compose.prod.yml.
+ARG VITE_API_BASE_URL=/api
+ARG VITE_APP_NAME="Orienta UAGRM"
+ARG VITE_HEALTH_POLL_MS=15000
+ARG VITE_MAP_CENTER_LAT=-17.77738
+ARG VITE_MAP_CENTER_LNG=-63.19173
+ARG VITE_MAP_ZOOM=16
+
+ENV VITE_API_BASE_URL="$VITE_API_BASE_URL" \
+    VITE_APP_NAME="$VITE_APP_NAME" \
+    VITE_HEALTH_POLL_MS="$VITE_HEALTH_POLL_MS" \
+    VITE_MAP_CENTER_LAT="$VITE_MAP_CENTER_LAT" \
+    VITE_MAP_CENTER_LNG="$VITE_MAP_CENTER_LNG" \
+    VITE_MAP_ZOOM="$VITE_MAP_ZOOM"
+
+RUN npm run build
+
+FROM nginx:alpine
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+
+EXPOSE 5173
+
+CMD ["nginx", "-g", "daemon off;"]
