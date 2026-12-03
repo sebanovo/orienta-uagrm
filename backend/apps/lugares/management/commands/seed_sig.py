@@ -524,12 +524,10 @@ class Command(BaseCommand):
             )
             posiciones.append(pos)
 
-        modulo_225 = buscar("225")
-        geom_225 = (
-            modulo_225.geom.centroid
-            if modulo_225
-            else Point(-63.19495, -17.77716, srid=4326)
-        )
+        # Punto de referencia del Módulo 225 para la ruta de ejemplo. Se usa la
+        # coordenada del inicio del trazado OSM para que no haya un salto entre
+        # el origen y la primera calle de la ruta.
+        geom_225 = Point(-63.19495, -17.77716, srid=4326)
         modulo, _ = Posicion.objects.update_or_create(
             codigo="MODULO-225",
             defaults={
@@ -625,8 +623,15 @@ class Command(BaseCommand):
                 "origen": origen,
                 "destino": destino,
                 "geom": trazado,
-                "distancia_m": 540,
-                "duracion_min": 7,
+                "distancia_m": max(
+                    1, round(trazado.transform(32720, clone=True).length)
+                ),
+                "duracion_min": max(
+                    1,
+                    round(
+                        trazado.transform(32720, clone=True).length / 75
+                    ),
+                ),
                 "accesible": True,
                 "activa": True,
             },

@@ -14,6 +14,8 @@ import {
   MapPin,
   Navigation,
   Phone,
+  RadioTower,
+  Ruler,
   Search,
   Share2,
   Volume2,
@@ -30,6 +32,8 @@ import {
   type PosicionProperties,
   type Ruta,
 } from "@/entities/map";
+import { useSession } from "@/entities/session";
+import { useLivePositions } from "@/entities/live";
 import { DynamicIcon } from "@/shared/ui/DynamicIcon";
 import { Modal } from "@/shared/ui/Modal";
 import { Button, buttonClass } from "@/shared/ui/Button";
@@ -38,6 +42,7 @@ import { Spinner } from "@/shared/ui/Feedback";
 import { cn } from "@/shared/lib/cn";
 import { formatArea, formatDistance, formatNumber } from "@/shared/lib/format";
 import { CampusMap, type MapFocus } from "@/widgets/map-view";
+import { SpatialQueryPanel } from "@/widgets/spatial-query";
 
 const CATEGORIA_LABEL: Record<string, string> = {
   facultad: "Facultad",
@@ -107,6 +112,7 @@ export function MapPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, loading, error, recargar } = useMapa();
+  const { user } = useSession();
 
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [activeCapas, setActiveCapas] = useState<Set<string>>(new Set());
@@ -126,7 +132,73 @@ export function MapPage() {
   );
   const [locating, setLocating] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [spatialOpen, setSpatialOpen] = useState(false);
+  const [liveEnabled, setLiveEnabled] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const lastQueryRef = useRef("");
+  const watchRef = useRef<number | null>(null);
+  const live = useLivePositions(liveEnabled && Boolean(user));
+  const sendLive = live.send;
+
+  useEffect(() => {
+    if (!liveEnabled) {
+      return;
+    }
+    if (!user) {
+      setLiveEnabled(false);
+      setLiveError("Inicia sesión para compartir tu ubicación en vivo.");
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLiveEnabled(false);
+      setLiveError("Tu navegador no soporta geolocalización.");
+      return;
+    }
+
+    watchRef.current = navigator.geolocation.watchPosition(
+      (position) => {
+        const location = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        setUserLocation(location);
+        sendLive(
+          location.lat,
+          location.lng,
+          position.coords.accuracy,
+        );
+      },
+      () => {
+        setLiveError("No se pudo obtener tu ubicación para el modo en vivo.");
+        setLiveEnabled(false);
+      },
+      { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 },
+    );
+
+    return () => {
+      if (watchRef.current !== null) {
+        navigator.geolocation.clearWatch(watchRef.current);
+        watchRef.current = null;
+      }
+    };
+  }, [liveEnabled, user, sendLive]);
+
+  useEffect(() => {
+    if (liveEnabled && live.status === "error") {
+      setLiveEnabled(false);
+      setLiveError(
+        "El WebSocket no pudo autenticarse. Inicia sesión nuevamente.",
+      );
+    }
+  }, [live.status, liveEnabled]);
+
+  useEffect(() => {
+    if (!liveError) {
+      return;
+    }
+    const timer = window.setTimeout(() => setLiveError(null), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [liveError]);
 
   useEffect(() => {
     setQuery(searchParams.get("q") ?? "");
@@ -310,11 +382,38 @@ export function MapPage() {
     );
   };
 
+  const toggleLive = () => {
+    if (liveEnabled) {
+      setLiveEnabled(false);
+      setLiveError(null);
+      return;
+    }
+    if (!user) {
+      setLiveError("Inicia sesión para compartir tu ubicación en vivo.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setLiveError(
+        "La geolocalización requiere HTTPS o ejecutar en localhost.",
+      );
+      return;
+    }
+    setLiveError(null);
+    setLiveEnabled(true);
+  };
+
+  const openSpatial = () => {
+    setSpatialOpen(true);
+    setSelected(null);
+    setRouteActive(false);
+  };
+
   const startRoute = () => {
     if (!ruta) {
       return;
     }
     setRouteActive(true);
+    setSpatialOpen(false);
     setSelected(null);
     const punto = ruta.origen ?? ruta.destino;
     if (punto) {
@@ -395,6 +494,8 @@ export function MapPage() {
         focus={focus}
         route={routeActive ? ruta : null}
         userLocation={userLocation}
+        livePositions={live.positions}
+        currentUserId={user?.id}
         onSelectElemento={(item) => {
           setSelected({ kind: "elemento", item });
           const [lng, lat] = centroGeometria(
@@ -416,142 +517,163 @@ export function MapPage() {
         }}
       />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-between gap-2 p-3 lg:p-4">
-        <div className="pointer-events-auto flex min-w-0 max-w-[560px] flex-1 flex-col gap-2">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const value = query.trim();
-              setSearchParams(value ? { q: value } : {});
-            }}
-            className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-lg shadow-slate-900/5"
-          >
-            <Search className="h-4 w-4 shrink-0 text-slate-400" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="¿A dónde quieres ir? (Ej. Módulo 225, FUP, Biblioteca…)"
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
-              aria-label="Buscar en el campus"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setSearchParams({});
-                }}
-                className="text-slate-400 hover:text-slate-700"
-                aria-label="Limpiar búsqueda"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            ) : null}
-            <button
-              type="submit"
-              className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100"
-              aria-label="Buscar"
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 p-3 lg:p-4">
+        <div className="relative">
+          <div className="pointer-events-auto flex w-full max-w-[calc(100%-3.25rem)] min-w-0 flex-col gap-2 sm:max-w-[560px]">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = query.trim();
+                setSearchParams(value ? { q: value } : {});
+              }}
+              className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-lg shadow-slate-900/5"
             >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </form>
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="¿A dónde quieres ir? (Ej. Módulo 225, FUP, Biblioteca…)"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+                aria-label="Buscar en el campus"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setSearchParams({});
+                  }}
+                  className="text-slate-400 hover:text-slate-700"
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100"
+                aria-label="Buscar"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </form>
 
-          {query.trim() ? (
-            <div className="max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-              {results.length ? (
-                results.map((result) => (
-                  <button
-                    type="button"
-                    key={result.key}
-                    onClick={() => selectSearchResult(result)}
-                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition hover:bg-slate-50"
-                  >
-                    <span
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-                      style={{
-                        backgroundColor: `${result.color}18`,
-                        color: result.color,
-                      }}
+            {query.trim() ? (
+              <div className="max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                {results.length ? (
+                  results.map((result) => (
+                    <button
+                      type="button"
+                      key={result.key}
+                      onClick={() => selectSearchResult(result)}
+                      className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition hover:bg-slate-50"
                     >
-                      <DynamicIcon name={result.icono} className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-800">
-                        {result.title}
+                      <span
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
+                        style={{
+                          backgroundColor: `${result.color}18`,
+                          color: result.color,
+                        }}
+                      >
+                        <DynamicIcon name={result.icono} className="h-4 w-4" />
                       </span>
-                      <span className="block truncate text-[11px] text-slate-400">
-                        {result.subtitle}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-slate-800">
+                          {result.title}
+                        </span>
+                        <span className="block truncate text-[11px] text-slate-400">
+                          {result.subtitle}
+                        </span>
                       </span>
-                    </span>
-                    <MapPin className="h-4 w-4 shrink-0 text-slate-300" />
-                  </button>
-                ))
-              ) : (
-                <p className="px-3 py-5 text-center text-xs text-slate-400">
-                  Sin resultados para “{query}”.
-                </p>
-              )}
-            </div>
-          ) : null}
+                      <MapPin className="h-4 w-4 shrink-0 text-slate-300" />
+                    </button>
+                  ))
+                ) : (
+                  <p className="px-3 py-5 text-center text-xs text-slate-400">
+                    Sin resultados para “{query}”.
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </div>
 
-          <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-0.5">
-            {data.capas
-              .filter((capa) => capa.total > 0)
-              .map((capa) => {
-                const active = activeCapas.has(capa.codigo);
-                return (
-                  <button
-                    type="button"
-                    key={capa.codigo}
-                    onClick={() => toggleCapa(capa.codigo)}
-                    className={cn(
-                      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-sm transition",
-                      active
-                        ? "border-transparent bg-white text-slate-800"
-                        : "border-slate-200 bg-white/70 text-slate-400",
-                    )}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: active ? capa.color : "#cbd5e1" }}
-                    />
-                    {capa.nombre.split(" ")[0]}
-                    <span className="text-[10px] font-medium text-slate-400">
-                      {capa.total}
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="pointer-events-auto absolute top-0 right-0 flex shrink-0 flex-col gap-2">
+            <MapToolButton
+              label="Capas"
+              onClick={() => setLayersOpen(true)}
+              icon={<Layers className="h-4 w-4" />}
+            />
+            <MapToolButton
+              label="Consultas espaciales"
+              onClick={openSpatial}
+              active={spatialOpen}
+              icon={<Ruler className="h-4 w-4" />}
+            />
+            <MapToolButton
+              label={liveEnabled ? "Detener ubicación en vivo" : "Ubicación en vivo"}
+              onClick={toggleLive}
+              active={liveEnabled}
+              icon={
+                <RadioTower
+                  className={cn(
+                    "h-4 w-4",
+                    liveEnabled && "text-emerald-600",
+                  )}
+                />
+              }
+            />
+            <MapToolButton
+              label="Mapa base"
+              onClick={() => setBasemapOpen(true)}
+              icon={<MapPin className="h-4 w-4" />}
+            />
+            <MapToolButton
+              label="Mi ubicación"
+              onClick={locate}
+              icon={
+                locating ? (
+                  <Spinner className="h-4 w-4" />
+                ) : (
+                  <LocateFixed className="h-4 w-4" />
+                )
+              }
+            />
+            <MapToolButton
+              label="Recorrido 3D"
+              onClick={() => navigate("/recorrido-3d")}
+              icon={<Box className="h-4 w-4" />}
+            />
           </div>
         </div>
 
-        <div className="pointer-events-auto flex shrink-0 flex-col gap-2">
-          <MapToolButton
-            label="Capas"
-            onClick={() => setLayersOpen(true)}
-            icon={<Layers className="h-4 w-4" />}
-          />
-          <MapToolButton
-            label="Mapa base"
-            onClick={() => setBasemapOpen(true)}
-            icon={<MapPin className="h-4 w-4" />}
-          />
-          <MapToolButton
-            label="Mi ubicación"
-            onClick={locate}
-            icon={
-              locating ? (
-                <Spinner className="h-4 w-4" />
-              ) : (
-                <LocateFixed className="h-4 w-4" />
-              )
-            }
-          />
-          <MapToolButton
-            label="Recorrido 3D"
-            onClick={() => navigate("/recorrido-3d")}
-            icon={<Box className="h-4 w-4" />}
-          />
+        <div className="scrollbar-none pointer-events-auto mt-2 flex w-full flex-wrap gap-1.5 pr-14 pb-1">
+          {data.capas
+            .filter((capa) => capa.total > 0)
+            .map((capa) => {
+              const active = activeCapas.has(capa.codigo);
+              return (
+                <button
+                  type="button"
+                  key={capa.codigo}
+                  onClick={() => toggleCapa(capa.codigo)}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-sm transition",
+                    active
+                      ? "border-transparent bg-white text-slate-800"
+                      : "border-slate-200 bg-white/70 text-slate-400",
+                  )}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: active ? capa.color : "#cbd5e1" }}
+                  />
+                  {capa.nombre.split(" ")[0]}
+                  <span className="text-[10px] font-medium text-slate-400">
+                    {capa.total}
+                  </span>
+                </button>
+              );
+            })}
         </div>
       </div>
 
@@ -583,6 +705,45 @@ export function MapPage() {
             window.speechSynthesis?.cancel();
           }}
         />
+      ) : null}
+
+      <SpatialQueryPanel
+        open={spatialOpen}
+        onClose={() => setSpatialOpen(false)}
+        centro={data.centro}
+        onSelectElemento={(item, lat, lng) => {
+          setSelected({ kind: "elemento", item });
+          setFocus({ lat, lng, zoom: 18, nonce: Date.now() });
+        }}
+        onSelectPosicion={(item, lat, lng) => {
+          setSelected({ kind: "posicion", item });
+          setFocus({ lat, lng, zoom: 18, nonce: Date.now() });
+        }}
+      />
+
+      {liveEnabled ? (
+        <div className="pointer-events-none absolute bottom-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-200 bg-white/95 px-3 py-1.5 text-[10px] font-semibold text-emerald-700 shadow-lg backdrop-blur">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+          </span>
+          Ubicación en vivo
+          <span className="font-normal text-slate-500">
+            {live.status === "open"
+              ? `${live.positions.length} usuario${live.positions.length === 1 ? "" : "s"}`
+              : live.status === "connecting"
+                ? "conectando…"
+                : live.status === "reconnecting"
+                  ? "reconectando…"
+                  : "sin conexión"}
+          </span>
+        </div>
+      ) : null}
+
+      {liveError ? (
+        <div className="absolute inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-rose-200 bg-white px-4 py-3 text-center text-xs font-medium text-rose-700 shadow-xl sm:bottom-20">
+          {liveError}
+        </div>
       ) : null}
 
       <div className="pointer-events-none absolute bottom-16 left-3 z-20 hidden items-center gap-2 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-[10px] font-medium text-slate-500 shadow-sm backdrop-blur sm:flex">
@@ -652,10 +813,12 @@ function MapToolButton({
   label,
   icon,
   onClick,
+  active = false,
 }: {
   label: string;
   icon: ReactNode;
   onClick: () => void;
+  active?: boolean;
 }) {
   return (
     <button
@@ -663,7 +826,13 @@ function MapToolButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-lg shadow-slate-900/5 transition hover:border-blue-200 hover:text-blue-700"
+      aria-pressed={active}
+      className={cn(
+        "grid h-10 w-10 place-items-center rounded-xl border bg-white shadow-lg shadow-slate-900/5 transition",
+        active
+          ? "border-blue-300 text-blue-700 ring-2 ring-blue-100"
+          : "border-slate-200 text-slate-600 hover:border-blue-200 hover:text-blue-700",
+      )}
     >
       {icon}
     </button>

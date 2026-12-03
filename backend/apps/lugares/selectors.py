@@ -11,6 +11,7 @@ import json
 from collections import Counter
 
 from django.conf import settings
+from django.contrib.gis.geos import Point
 from django.db.models import Count, Q
 from django.templatetags.static import static
 
@@ -224,13 +225,17 @@ def _feature_collection(features: list[dict]) -> dict:
 
 
 def serializar_ruta(ruta: Ruta) -> dict:
+    distancia_calculada = round(
+        ruta.geom.transform(32720, clone=True).length, 1
+    )
     return {
         "id": ruta.id,
         "slug": ruta.slug,
         "nombre": ruta.nombre,
         "descripcion": ruta.descripcion,
-        "distancia_m": ruta.distancia_m,
-        "duracion_min": ruta.duracion_min,
+        "distancia_m": round(distancia_calculada),
+        "distancia_calculada_m": distancia_calculada,
+        "duracion_min": max(1, round(distancia_calculada / 75)),
         "accesible": ruta.accesible,
         "geometria": _geometria(ruta.geom),
         "origen": (
@@ -496,3 +501,87 @@ def mapa_payload() -> dict:
         "estadisticas": estadisticas,
         "accesos": accesos_rapidos(),
     }
+
+
+def elementos_cercanos(
+    *,
+    lat: float,
+    lng: float,
+    radio_m: int,
+    limite: int = 20,
+    categoria: str | None = None,
+) -> list[dict]:
+    """Elementos dentro de un radio en metros usando PostGIS/geography.
+
+    A diferencia de un filtro en JavaScript, esta consulta la resuelve PostGIS
+    con el índice GiST y devuelve la distancia real en metros.
+    """
+    punto = Point(lng, lat, srid=4326)
+    qs = (
+        ElementoMapa.objects.filter(activo=True)
+        .select_related("capa", "capa__estilo", "estilo")
+    )
+    if categoria:
+        qs = qs.filter(categoria=categoria)
+    qs = qs.extra(
+        where=["ST_DWithin(geom::geography, ST_GeogFromText(%s), %s)"],
+        params=[punto.ewkt, radio_m],
+        select={
+            "distancia_m": "ST_Distance(geom::geography, ST_GeogFromText(%s))"
+        },
+        select_params=[punto.ewkt],
+        order_by=["distancia_m"],
+    )[:limite]
+
+    resultados: list[dict] = []
+    for elemento in qs:
+        feature = elemento_feature(elemento)
+        feature["properties"]["distancia_m"] = round(
+            float(elemento.distancia_m), 1
+        )
+        resultados.append(feature)
+    resultados.sort(key=lambda item: item["properties"]["distancia_m"])
+    return resultados
+
+
+def posiciones_cercanas(
+    *,
+    lat: float,
+    lng: float,
+    radio_m: int,
+    limite: int = 20,
+    categoria: str | None = None,
+) -> list[dict]:
+    punto = Point(lng, lat, srid=4326)
+    qs = Posicion.objects.filter(activa=True).select_related("capa")
+    if categoria:
+        qs = qs.filter(categoria=categoria)
+    qs = qs.extra(
+        where=["ST_DWithin(geom::geography, ST_GeogFromText(%s), %s)"],
+        params=[punto.ewkt, radio_m],
+        select={
+            "distancia_m": "ST_Distance(geom::geography, ST_GeogFromText(%s))"
+        },
+        select_params=[punto.ewkt],
+        order_by=["distancia_m"],
+    )[:limite]
+
+    resultados: list[dict] = []
+    for posicion in qs:
+        feature = posicion_feature(posicion)
+        feature["properties"]["distancia_m"] = round(
+            float(posicion.distancia_m), 1
+        )
+        resultados.append(feature)
+    resultados.sort(key=lambda item: item["properties"]["distancia_m"])
+    return resultados
+
+
+def zonas_que_contienen(*, lat: float, lng: float) -> list[dict]:
+    punto = Point(lng, lat, srid=4326)
+    return [
+        zona_feature(zona)
+        for zona in ZonaMonitoreo.objects.filter(
+            activa=True, geom__contains=punto
+        ).order_by("nombre")
+    ]

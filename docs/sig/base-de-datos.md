@@ -23,6 +23,7 @@ erDiagram
     POSICION ||--o{ RUTA : "origen/destino"
     RUTA ||--o{ PASO_RUTA : "pasos"
     AUTH_USER ||--|| PERFIL_USUARIO : "perfil"
+    AUTH_USER ||--o| POSICION_USUARIO : "posición en vivo"
     PERFIL_USUARIO }o--o| CAPA : "capa asignada"
 
     ESTILO {
@@ -99,6 +100,14 @@ erDiagram
         int capa_id FK
         bool activo
     }
+    POSICION_USUARIO {
+        int id PK
+        int usuario_id FK
+        point geom "SRID 4326"
+        decimal precision_m
+        bool compartiendo
+        datetime actualizado_en
+    }
 ```
 
 ## 3. Catálogo de tablas
@@ -117,6 +126,7 @@ erDiagram
 | `recorrido_360` | Puntos de recorridos inmersivos | `POINT, 4326` | GiST |
 | `modelo_3d` | Ubicación y archivo GLB del edificio | `POINT, 4326` | GiST |
 | `perfil_usuario` | Rol, capa asignada y estado del usuario | — | PK, FK |
+| `posicion_usuario` | Última posición compartida por WebSocket | `POINT, 4326` | **GiST** |
 
 > `elemento_mapa.geom` es un `GeometryField` genérico: admite `POINT`,
 > `LINESTRING`, `POLYGON` y `MULTIPOLYGON`. Para las capas con geometría
@@ -133,6 +143,7 @@ zona_monitoreo_geom_a78fbbb2_id  USING gist (geom)
 posicion_geom_d276b937_id        USING gist (geom)
 elemento_mapa_geom_433a00c6_id   USING gist (geom)
 ruta_geom_7566b40e_id            USING gist (geom)
+posicion_usuario_geom_*           USING gist (geom)
 ```
 
 Verificación:
@@ -251,6 +262,10 @@ modelos; **no borra usuarios ni perfiles**. Las capas y estilos se actualizan po
 |---|---|
 | `GET /api/mapa/` | capas, GeoJSON de elementos/posiciones/zonas, rutas, tours, modelos, basemaps, recursos, estadísticas |
 | `GET /api/recursos/` | URLs de imágenes, GLB y planos servidos por el backend |
+| `GET /api/cercanos/?lat=&lng=&radio=` | elementos/POI dentro de un radio con `distancia_m` |
+| `GET /api/zonas/contiene/?lat=&lng=` | zonas de monitoreo que contienen el punto |
+| `GET /api/rutas/<slug>/distancia/` | longitud de la ruta calculada en PostGIS |
+| `WS /ws/posiciones/` | posiciones de usuarios en vivo (sesión autenticada) |
 | `GET /api/capas/` | catálogo de capas |
 | `GET /api/estadisticas/` | conteos y accesos rápidos |
 | `GET /api/rutas/<slug>/` | ruta y pasos |

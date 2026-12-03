@@ -12,7 +12,8 @@ contenedor `orienta-uagrm-nginx` (`nginx:alpine`).
 | `/api/` | `backend:8000` (Django REST) |
 | `/admin/` | `backend:8000` (admin de Django) |
 | `/static/` | `backend:8000` (WhiteNoise) |
-| `/media/` | `backend:8000` (archivos subidos) |
+| `/media/` | volumen `media_data` (alias) |
+| `/ws/` | `backend:8000` (WebSocket/Channels) |
 
 El frontend y el backend **no** publican puertos al host en producción; solo el
 borde publica `HTTP_PORT` (80 por defecto). La base de datos tampoco se publica.

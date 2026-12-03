@@ -4,7 +4,6 @@ import axios from "axios";
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   Check,
   Compass,
   Eye,
@@ -12,7 +11,6 @@ import {
   Layers,
   LockKeyhole,
   Mail,
-  MapPin,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -106,8 +104,12 @@ export function LoginPage() {
 
           <div className="relative">
             <Link to="/" className="inline-flex items-center gap-2.5 text-white">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-600 shadow-lg shadow-blue-950/30">
-                <Building2 className="h-5 w-5" />
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/95 p-1 shadow-lg shadow-blue-950/30">
+                <img
+                  src="/logo-mark.png"
+                  alt="Logo Mapa UAGRM"
+                  className="h-10 w-10 object-contain"
+                />
               </span>
               <span className="leading-tight">
                 <span className="block text-lg font-extrabold tracking-tight">Mapa UAGRM</span>
@@ -170,9 +172,11 @@ export function LoginPage() {
             </div>
 
             <div className="mt-8">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-700 text-white shadow-lg shadow-blue-900/20">
-                <MapPin className="h-5 w-5" />
-              </span>
+              <img
+                src="/logo-mark.png"
+                alt="Logo Mapa UAGRM"
+                className="h-12 w-12 object-contain"
+              />
               <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-950">
                 Iniciar sesión
               </h2>

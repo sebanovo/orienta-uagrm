@@ -36,6 +36,8 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # ── Aplicaciones ─────────────────────────────────────────────────────────────
 INSTALLED_APPS = [
+    # ASGI/WebSocket: debe ir antes de staticfiles para habilitar runserver ASGI.
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -48,6 +50,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "rest_framework.authtoken",
+    "channels",
     # Apps del proyecto
     "apps.core",
     "apps.lugares",
@@ -166,6 +169,24 @@ if DEBUG:
 MAP_DEFAULT_LAT = float(env("MAP_DEFAULT_LAT", "-17.77738"))
 MAP_DEFAULT_LON = float(env("MAP_DEFAULT_LON", "-63.19173"))
 MAP_DEFAULT_ZOOM = int(env("MAP_DEFAULT_ZOOM", "16"))
+
+# ── WebSocket / canales ──────────────────────────────────────────────────────
+# En Docker se usa Redis; para ejecutar el backend sin Redis:
+#   CHANNEL_LAYER_BACKEND=memory
+CHANNEL_LAYER_BACKEND = env("CHANNEL_LAYER_BACKEND", "redis")
+REDIS_URL = env("REDIS_URL", "redis://localhost:6379/0")
+
+if CHANNEL_LAYER_BACKEND == "memory":
+    CHANNEL_LAYERS = {
+        "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+    }
 
 # Nginx (producción) termina TLS y reenvía X-Forwarded-Proto.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Bell,
   Box,
-  Building2,
   ChevronDown,
   CircleHelp,
   Compass,
@@ -440,9 +439,11 @@ function SupportCard() {
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex items-center gap-2.5">
-      <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-700 text-white shadow-sm shadow-blue-900/20">
-        <Building2 className="h-5 w-5" />
-      </span>
+      <img
+        src="/logo-mark.png"
+        alt="Logo Mapa UAGRM"
+        className="h-10 w-10 shrink-0 object-contain"
+      />
       <span className="leading-tight">
         <span className="block text-[15px] font-extrabold tracking-tight whitespace-nowrap text-blue-950">
           Mapa UAGRM
