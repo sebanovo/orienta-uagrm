@@ -1,15 +1,20 @@
 import axios from "axios";
 
-import { http } from "@/shared/api/http";
-
 import type { Credenciales } from "./model/types";
 
+const ESPERA_SIMULADA_MS = 800;
+
 /**
- * `POST /api/auth/login/`.
- * PLACEHOLDER: el backend aún no expone esta ruta; confirmar contrato y sesión.
+ * SIMULACIÓN: acepta cualquier credencial con formato válido.
+ * API real: reemplazar la espera por
+ * `await http.post("/auth/login/", credenciales)` (cliente en `@/shared/api/http`).
+ * Los errores HTTP ya se traducen en `describirErrorLogin`.
  */
 export async function iniciarSesion(credenciales: Credenciales): Promise<void> {
-  await http.post("/auth/login/", credenciales);
+  void credenciales;
+  await new Promise((resolve) => {
+    window.setTimeout(resolve, ESPERA_SIMULADA_MS);
+  });
 }
 
 export function describirErrorLogin(error: unknown): string {

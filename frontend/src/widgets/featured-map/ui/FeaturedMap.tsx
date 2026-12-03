@@ -1,8 +1,7 @@
-import { Map } from "lucide-react";
 
 import { ESTADISTICAS_PLACEHOLDER } from "@/entities/campus";
 import { ROUTES } from "@/shared/config/routes";
-import { Badge, ButtonLink, PlanoCampus } from "@/shared/ui";
+import { Badge, ButtonLink, Icon, PlanoCampus } from "@/shared/ui";
 
 export function FeaturedMap() {
   return (
@@ -32,7 +31,7 @@ export function FeaturedMap() {
           ))}
         </dl>
         <ButtonLink to={ROUTES.mapa} className="flex">
-          <Map className="size-5" aria-hidden="true" />
+          <Icon name="map" className="size-5" />
           Abrir mapa interactivo
         </ButtonLink>
       </div>

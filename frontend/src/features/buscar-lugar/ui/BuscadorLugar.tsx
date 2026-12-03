@@ -1,6 +1,7 @@
-import { Mic, MicOff, Search } from "lucide-react";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
+
+import { Icon } from "@/shared/ui";
 
 import {
   ETIQUETAS_VOZ,
@@ -20,7 +21,6 @@ export function BuscadorLugar({ onSearch }: BuscadorLugarProps) {
 
   const escuchando = voz.estado === "escuchando";
   const noSoportado = voz.estado === "no-soportado";
-  const IconoVoz = noSoportado ? MicOff : Mic;
 
   const enviar = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -38,10 +38,7 @@ export function BuscadorLugar({ onSearch }: BuscadorLugarProps) {
         className="flex flex-col gap-2 rounded-xl bg-surface-lowest p-2.5 shadow-lg ring-1 ring-outline-variant focus-within:ring-2 focus-within:ring-primary-container sm:flex-row sm:items-center"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Search
-            className="ml-2 size-5 shrink-0 text-on-surface-variant"
-            aria-hidden="true"
-          />
+          <Icon name="search" className="ml-2 size-5 shrink-0 text-on-surface-variant" />
           <input
             type="search"
             value={texto}
@@ -63,7 +60,7 @@ export function BuscadorLugar({ onSearch }: BuscadorLugarProps) {
                 : "text-on-surface-variant enabled:hover:bg-surface-low enabled:hover:text-primary"
             }`}
           >
-            <IconoVoz className="size-5" aria-hidden="true" />
+            <Icon name={noSoportado ? "mic_off" : "mic"} />
           </button>
         </div>
         <button

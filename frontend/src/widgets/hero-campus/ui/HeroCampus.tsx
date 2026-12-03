@@ -1,14 +1,14 @@
-import { MapPin } from "lucide-react";
-import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { BuscadorLugar } from "@/features/buscar-lugar";
 import { FiltrosCapas } from "@/features/filtrar-capas";
-import { PlanoCampus } from "@/shared/ui";
+import { ROUTES } from "@/shared/config/routes";
+import { Icon, PlanoCampus } from "@/shared/ui";
 
 import fotoUrl from "../assets/estatua-campus.webp";
 
 export function HeroCampus() {
-  const [consulta, setConsulta] = useState("");
+  const navigate = useNavigate();
 
   return (
     <section
@@ -27,12 +27,12 @@ export function HeroCampus() {
 
       <div className="relative mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 sm:py-16">
         <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-brand-navy px-3.5 py-1.5 text-xs font-semibold text-white">
-          <MapPin className="size-4" aria-hidden="true" />
+          <Icon name="location_on" className="size-4" />
           Santa Cruz de la Sierra, Bolivia
         </p>
         <h1
           id="hero-titulo"
-          className="mb-4 text-[28px] leading-tight font-extrabold tracking-tight text-balance text-brand-navy sm:text-4xl"
+          className="mb-4 text-[28px] leading-tight font-bold tracking-tight text-balance text-brand-navy sm:text-4xl"
         >
           Bienvenido al Campus Universitario UAGRM
         </h1>
@@ -42,15 +42,11 @@ export function HeroCampus() {
         </p>
 
         <div className="mx-auto max-w-3xl">
-          <BuscadorLugar onSearch={setConsulta} />
-          <p
-            role="status"
-            className={consulta ? "mt-3 text-sm font-medium" : "sr-only"}
-          >
-            {consulta
-              ? `Recibimos tu búsqueda «${consulta}». Los resultados están en desarrollo.`
-              : ""}
-          </p>
+          <BuscadorLugar
+            onSearch={(texto) =>
+              void navigate(`${ROUTES.mapa}?q=${encodeURIComponent(texto)}`)
+            }
+          />
         </div>
 
         <div className="mt-6">

@@ -1,9 +1,10 @@
-import { Eye, EyeOff, LoaderCircle, Lock, Mail } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { useSesion } from "@/entities/sesion";
 import { ROUTES } from "@/shared/config/routes";
+import { Icon } from "@/shared/ui";
 
 import { describirErrorLogin, iniciarSesion } from "../api";
 import type { ErroresLogin } from "../model/types";
@@ -19,6 +20,7 @@ interface FormularioLoginProps {
 }
 
 export function FormularioLogin({ onIngreso }: FormularioLoginProps) {
+  const iniciar = useSesion((estado) => estado.iniciar);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
@@ -58,10 +60,9 @@ export function FormularioLogin({ onIngreso }: FormularioLoginProps) {
     } finally {
       setEnviando(false);
     }
+    iniciar(credenciales.email);
     onIngreso();
   };
-
-  const IconoVisible = visible ? EyeOff : Eye;
 
   return (
     <form
@@ -83,7 +84,7 @@ export function FormularioLogin({ onIngreso }: FormularioLoginProps) {
           Correo institucional
         </label>
         <div className="relative">
-          <Mail className={ICONO} aria-hidden="true" />
+          <Icon name="mail" className={ICONO} />
           <input
             ref={emailRef}
             id="email"
@@ -112,7 +113,7 @@ export function FormularioLogin({ onIngreso }: FormularioLoginProps) {
           Contraseña
         </label>
         <div className="relative">
-          <Lock className={ICONO} aria-hidden="true" />
+          <Icon name="lock" className={ICONO} />
           <input
             ref={passwordRef}
             id="password"
@@ -133,7 +134,7 @@ export function FormularioLogin({ onIngreso }: FormularioLoginProps) {
             onClick={() => setVisible((previo) => !previo)}
             className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-on-surface-variant transition-colors hover:text-on-surface"
           >
-            <IconoVisible className="size-5" aria-hidden="true" />
+            <Icon name={visible ? "visibility_off" : "visibility"} />
           </button>
         </div>
         <p id="password-error" className="mt-1.5 text-xs text-error">
@@ -168,10 +169,7 @@ export function FormularioLogin({ onIngreso }: FormularioLoginProps) {
       >
         {enviando ? "Verificando…" : "Iniciar sesión"}
         {enviando ? (
-          <LoaderCircle
-            className="size-5 motion-safe:animate-spin"
-            aria-hidden="true"
-          />
+          <Icon name="progress_activity" className="size-5 motion-safe:animate-spin" />
         ) : null}
       </button>
     </form>

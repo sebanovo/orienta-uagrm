@@ -1,8 +1,8 @@
 # Arquitectura del Frontend — `orienta-uagrm` (React + Vite + FSD)
 
 > Convenciones de arquitectura. El stack actual es React 19 + TypeScript + Vite,
-> Tailwind CSS, Leaflet, react-leaflet, axios y react-router-dom. Todavía no hay
-> estado global: se agrega cuando el proyecto lo necesite.
+> Tailwind CSS, Leaflet, react-leaflet, axios y react-router-dom. El estado
+> global (sesión) usa zustand. Fuente Inter e íconos Material Symbols, sin CDN.
 
 ## 1. Motivación
 
@@ -16,7 +16,7 @@ cada funcionalidad sea aislada, testeable y reemplazable.
 
 Proyecto: **React 19 + TypeScript + Vite** con **Tailwind CSS**, **Leaflet**
 (`react-leaflet`) y `axios` (HTTP). `react-router-dom` (rutas en `app/AppRouter.tsx`).
-`zustand` se incorpora solo cuando aparezca estado global.
+`zustand` guarda la sesión (`entities/sesion/store.ts`).
 
 ---
 
@@ -62,24 +62,29 @@ Reglas:
 ```text
 src/
 ├── app/                  # App, AppRouter, RootLayout y styles/index.css
-├── pages/                # home, mapa, login, en-desarrollo, no-encontrada
+├── pages/                # home, mapa, recorrido, login, en-desarrollo, no-encontrada
 ├── widgets/
 │   ├── site-header/      # marca, navegación y menú móvil
 │   ├── hero-campus/      # portada con buscador y filtros
 │   ├── quick-access/     # accesos por categoría
 │   ├── featured-map/     # acceso destacado al mapa
 │   ├── login-brand/      # panel de marca del login
-│   ├── campus-map/       # mapa Leaflet del campus
+│   ├── visor-mapa/       # mapa Leaflet y controles
+│   ├── panel-visor/      # panel derecho y ficha
+│   ├── visor-edificio/   # plano y 360
 │   └── health-status/    # consulta /api/health/ (hoy sin uso en pantalla)
 ├── features/
 │   ├── buscar-lugar/     # buscador por texto y voz
 │   ├── filtrar-capas/    # chips de filtro
+│   ├── navegar-ruta/     # simulación, voz, banner e itinerario
 │   └── iniciar-sesion/   # formulario de login + api.ts
 ├── entities/
-│   ├── categoria/ filtro/ capa/ campus/  # tipos y constantes
+│   ├── categoria/ filtro/ campus/  # tipos y constantes
+│   ├── edificio/ ruta/ recorrido/  # datos de public/data
+│   ├── sesion/           # store.ts (zustand)
 │   └── health/           # types.ts + api.ts
 └── shared/
-    ├── ui/ assets/ test/ # componentes base, logo y setup de pruebas
+    ├── ui/ lib/ test/    # componentes base, utilidades y setup de pruebas
     ├── api/              # http.ts (axios)
     └── config/           # env.ts (VITE_*)
 ```

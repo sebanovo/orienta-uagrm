@@ -1,4 +1,10 @@
 export { Badge } from "./Badge";
 export { ButtonLink } from "./ButtonLink";
+export { Icon } from "./Icon";
+export { IconButton } from "./IconButton";
+export type { IconName } from "./iconos";
 export { Logo } from "./Logo";
+export { Modal } from "./Modal";
+export { Panorama360 } from "./Panorama360";
+export type { SaltoPanorama } from "./Panorama360";
 export { PlanoCampus } from "./PlanoCampus";

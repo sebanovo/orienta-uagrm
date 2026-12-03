@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --breakpoint-tablet: 47.5rem;
 
   /* Marca */
   --color-brand-navy: #0f2a4a;
@@ -37,11 +37,6 @@
 
   body {
     @apply bg-background font-sans text-on-surface antialiased;
-  }
-
-  h1,
-  h2 {
-    @apply font-display;
   }
 
   :focus-visible {
@@ -80,4 +75,28 @@
 input::-ms-reveal,
 input::-ms-clear {
   display: none;
+}
+
+/* Flechas de salto del visor 360 (pannellum). */
+.flecha-360 {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #ffffff;
+  border-radius: 9999px;
+  background: var(--color-primary-container)
+    url("@material-symbols/svg-400/outlined/arrow_upward.svg") center / 26px
+    no-repeat;
+  cursor: pointer;
+}
+
+/* Móvil: la hoja inferior no debe tapar la atribución de OpenStreetMap. */
+@media (max-width: 759px) {
+  .leaflet-bottom.leaflet-right {
+    top: 66px;
+    bottom: auto;
+  }
+
+  [data-en-ruta] .leaflet-bottom.leaflet-right {
+    top: 120px;
+  }
 }

@@ -1,9 +1,8 @@
-import { Compass } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { FormularioLogin } from "@/features/iniciar-sesion";
 import { ROUTES } from "@/shared/config/routes";
-import { Logo } from "@/shared/ui";
+import { Icon, Logo } from "@/shared/ui";
 import { LoginBrand } from "@/widgets/login-brand";
 
 export function LoginPage() {
@@ -48,10 +47,7 @@ export function LoginPage() {
                 Explorar como visitante
               </span>
             </span>
-            <Compass
-              className="size-6 shrink-0 text-primary-container"
-              aria-hidden="true"
-            />
+            <Icon name="explore" className="size-6 shrink-0 text-primary-container" />
           </Link>
         </div>
       </main>

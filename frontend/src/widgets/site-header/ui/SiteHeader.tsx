@@ -1,19 +1,28 @@
-import { LogIn, Map, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 
+import { useSesion } from "@/entities/sesion";
 import { NAV_ITEMS, ROUTES } from "@/shared/config/routes";
-import { ButtonLink, Logo } from "@/shared/ui";
+import { ButtonLink, Icon, Logo } from "@/shared/ui";
 
 const MENU_ID = "menu-movil";
 
 const ENLACE =
-  "rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-low hover:text-brand-navy aria-[current=page]:bg-brand-navy-soft aria-[current=page]:text-brand-navy aria-[current=page]:underline aria-[current=page]:decoration-brand-crimson aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8";
+  "rounded-xl px-2.5 py-2.5 text-sm font-semibold whitespace-nowrap text-on-surface-variant transition-colors hover:bg-surface-low hover:text-brand-navy aria-[current=page]:bg-brand-navy-soft aria-[current=page]:text-brand-navy aria-[current=page]:underline aria-[current=page]:decoration-brand-crimson aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8";
 
 const LOGIN =
-  "items-center justify-center gap-2 rounded-xl bg-surface-low px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:bg-brand-navy-soft";
+  "items-center justify-center gap-2 rounded-xl bg-surface-low px-4 py-3 text-sm font-semibold whitespace-nowrap text-on-surface transition-colors hover:bg-brand-navy-soft";
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+  /** Reemplaza al botón «Abrir mapa» en el visor. */
+  centro?: ReactNode;
+  acciones?: ReactNode;
+  menuExtra?: (cerrar: () => void) => ReactNode;
+}
+
+export function SiteHeader({ centro, acciones, menuExtra }: SiteHeaderProps) {
+  const enVisor = Boolean(centro ?? menuExtra);
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
 
@@ -48,15 +57,17 @@ export function SiteHeader() {
           <EnlacesNav />
         </nav>
 
+        {centro ? <div className="min-w-0 max-w-md flex-1">{centro}</div> : null}
+
         <div className="flex items-center gap-2">
-          <Link to={ROUTES.login} className={`${LOGIN} hidden md:inline-flex`}>
-            <LogIn className="size-5" aria-hidden="true" />
-            Iniciar sesión
-          </Link>
-          <ButtonLink to={ROUTES.mapa} className="hidden sm:inline-flex">
-            <Map className="size-5" aria-hidden="true" />
+          {acciones}
+          <BotonSesion className="hidden lg:inline-flex" />
+          {enVisor ? null : (
+            <ButtonLink to={ROUTES.mapa} className="hidden tablet:inline-flex">
+            <Icon name="map" className="size-5" />
             Abrir mapa
           </ButtonLink>
+          )}
           <button
             ref={boton}
             type="button"
@@ -66,7 +77,7 @@ export function SiteHeader() {
             onClick={() => setAbierto((previo) => !previo)}
             className="grid size-11 place-items-center rounded-xl text-brand-navy transition-colors hover:bg-surface-low xl:hidden"
           >
-            {abierto ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+            {abierto ? <Icon name="close" className="size-6" /> : <Icon name="menu" className="size-6" />}
           </button>
         </div>
       </div>
@@ -79,25 +90,54 @@ export function SiteHeader() {
       >
         <div className="flex flex-col gap-1">
           <EnlacesNav onNavegar={cerrar} />
-          <Link
-            to={ROUTES.login}
-            onClick={cerrar}
-            className={`${LOGIN} mt-2 flex md:hidden`}
-          >
-            <LogIn className="size-5" aria-hidden="true" />
-            Iniciar sesión
-          </Link>
-          <ButtonLink
+          {menuExtra?.(cerrar)}
+          <BotonSesion onClick={cerrar} className="mt-2 flex lg:hidden" />
+          {enVisor ? null : (
+            <ButtonLink
             to={ROUTES.mapa}
             onClick={cerrar}
-            className="mt-2 flex sm:hidden"
+            className="mt-2 flex tablet:hidden"
           >
-            <Map className="size-5" aria-hidden="true" />
+            <Icon name="map" className="size-5" />
             Abrir mapa
           </ButtonLink>
+          )}
         </div>
       </nav>
     </header>
+  );
+}
+
+function BotonSesion({
+  className,
+  onClick,
+}: {
+  className: string;
+  onClick?: () => void;
+}) {
+  const { email, cerrar } = useSesion();
+
+  if (email) {
+    return (
+      <button
+        type="button"
+        title={email}
+        onClick={() => {
+          cerrar();
+          onClick?.();
+        }}
+        className={`${LOGIN} ${className}`}
+      >
+        <Icon name="logout" />
+        Cerrar sesión
+      </button>
+    );
+  }
+  return (
+    <Link to={ROUTES.login} onClick={onClick} className={`${LOGIN} ${className}`}>
+      <Icon name="login" />
+      Iniciar sesión
+    </Link>
   );
 }
 

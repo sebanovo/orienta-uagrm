@@ -1,0 +1,1 @@
+export { RecorridoPage } from "./RecorridoPage";

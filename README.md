@@ -24,11 +24,11 @@ orienta-uagrm/
 ├── frontend/                   # React + TypeScript + Vite + Leaflet (FSD)
 │   ├── src/
 │   │   ├── app/                # bootstrap, rutas, layout y estilos globales
-│   │   ├── pages/              # home, mapa, login, en-desarrollo, no-encontrada
-│   │   ├── widgets/            # site-header, hero-campus, quick-access, campus-map…
-│   │   ├── features/           # buscar-lugar, filtrar-capas, iniciar-sesion
-│   │   ├── entities/           # categoria, filtro, capa, campus, health
-│   │   └── shared/             # ui, assets, http, config
+│   │   ├── pages/              # home, mapa, recorrido, login, en-desarrollo, no-encontrada
+│   │   ├── widgets/            # site-header, hero-campus, visor-mapa, panel-visor…
+│   │   ├── features/           # buscar-lugar, filtrar-capas, navegar-ruta, iniciar-sesion
+│   │   ├── entities/           # edificio, ruta, recorrido, sesion, categoria…
+│   │   └── shared/             # ui, lib, http, config
 │   ├── Dockerfile.dev
 │   └── Dockerfile.prod
 ├── nginx/                      # proxy inverso de producción
@@ -199,8 +199,9 @@ las capas del proyecto.
 ## Capa del Grupo 18
 
 El grupo 18 tiene asignada la capa **7 — Federación Universitaria de Profesores y
-Asociaciones de Docentes Facultativos**. La tarjeta lateral de `/mapa` resume
-esta capa; los datos se cargan desde el admin o vía API en la siguiente iteración.
+Asociaciones de Docentes Facultativos**. El visor `/mapa` la muestra con
+datos de ejemplo de `frontend/public/data/`; los reales se cargarán desde el
+admin o vía API en la siguiente iteración.
 
 ## Siguientes pasos sugeridos
 

@@ -68,9 +68,9 @@ services:
         VITE_API_BASE_URL: "${VITE_API_BASE_URL:-/api}"
         VITE_APP_NAME: "${VITE_APP_NAME:-Orienta UAGRM}"
         VITE_HEALTH_POLL_MS: "${VITE_HEALTH_POLL_MS:-15000}"
-        VITE_MAP_CENTER_LAT: "${VITE_MAP_CENTER_LAT:--17.77738}"
-        VITE_MAP_CENTER_LNG: "${VITE_MAP_CENTER_LNG:--63.19173}"
-        VITE_MAP_ZOOM: "${VITE_MAP_ZOOM:-16}"
+        VITE_MAP_CENTER_LAT: "${VITE_MAP_CENTER_LAT:--17.7830}"
+        VITE_MAP_CENTER_LNG: "${VITE_MAP_CENTER_LNG:--63.1800}"
+        VITE_MAP_ZOOM: "${VITE_MAP_ZOOM:-17}"
     container_name: orienta-uagrm-web
     restart: always
     expose:

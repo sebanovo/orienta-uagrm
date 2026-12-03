@@ -1,0 +1,421 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Módulo 225",
+        "categoria": "aula",
+        "codigo": "M225",
+        "descripcion": "Módulo de aulas (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": true,
+        "planos": [
+          {
+            "piso": "Planta baja",
+            "archivo": "/planos/m225-pb.svg"
+          },
+          {
+            "piso": "Piso 1",
+            "archivo": "/planos/m225-p1.svg"
+          }
+        ]
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1806,
+              -17.7825
+            ],
+            [
+              -63.1802,
+              -17.7825
+            ],
+            [
+              -63.1802,
+              -17.78225
+            ],
+            [
+              -63.1806,
+              -17.78225
+            ],
+            [
+              -63.1806,
+              -17.7825
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Módulo 224",
+        "categoria": "aula",
+        "codigo": "M224",
+        "descripcion": "Módulo de aulas (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1811,
+              -17.7825
+            ],
+            [
+              -63.1807,
+              -17.7825
+            ],
+            [
+              -63.1807,
+              -17.78225
+            ],
+            [
+              -63.1811,
+              -17.78225
+            ],
+            [
+              -63.1811,
+              -17.7825
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Módulo 212",
+        "categoria": "aula",
+        "codigo": "M212",
+        "descripcion": "Módulo de aulas (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1811,
+              -17.7832
+            ],
+            [
+              -63.1807,
+              -17.7832
+            ],
+            [
+              -63.1807,
+              -17.78295
+            ],
+            [
+              -63.1811,
+              -17.78295
+            ],
+            [
+              -63.1811,
+              -17.7832
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Facultad de Tecnología",
+        "categoria": "facultad",
+        "codigo": "FTEC",
+        "descripcion": "Facultad y decanato (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1806,
+              -17.7819
+            ],
+            [
+              -63.1801,
+              -17.7819
+            ],
+            [
+              -63.1801,
+              -17.7816
+            ],
+            [
+              -63.1806,
+              -17.7816
+            ],
+            [
+              -63.1806,
+              -17.7819
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Biblioteca Central",
+        "categoria": "biblioteca",
+        "codigo": "CRAI",
+        "descripcion": "Biblioteca y salas de estudio (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": true,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1796,
+              -17.7824
+            ],
+            [
+              -63.1792,
+              -17.7824
+            ],
+            [
+              -63.1792,
+              -17.78215
+            ],
+            [
+              -63.1796,
+              -17.78215
+            ],
+            [
+              -63.1796,
+              -17.7824
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Laboratorio de Cómputo",
+        "categoria": "laboratorio",
+        "codigo": "LABC",
+        "descripcion": "Laboratorio de cómputo (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1796,
+              -17.783
+            ],
+            [
+              -63.1792,
+              -17.783
+            ],
+            [
+              -63.1792,
+              -17.78275
+            ],
+            [
+              -63.1796,
+              -17.78275
+            ],
+            [
+              -63.1796,
+              -17.783
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "FUP - Edificio Docente",
+        "categoria": "fup",
+        "codigo": "FUP",
+        "descripcion": "Atención gremial y beneficios (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Lunes a viernes, 08:00 a 18:30 (ejemplo)",
+        "direccion": "Av. 26 de Febrero, Ciudad Universitaria (ejemplo)",
+        "accesible": true,
+        "planos": [
+          {
+            "piso": "Planta baja",
+            "archivo": "/planos/fup-pb.svg"
+          }
+        ]
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1789,
+              -17.782
+            ],
+            [
+              -63.1785,
+              -17.782
+            ],
+            [
+              -63.1785,
+              -17.78175
+            ],
+            [
+              -63.1789,
+              -17.78175
+            ],
+            [
+              -63.1789,
+              -17.782
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Decanato de Tecnología",
+        "categoria": "admin",
+        "codigo": "DECT",
+        "descripcion": "Oficinas administrativas (geometría de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -63.1806,
+              -17.7812
+            ],
+            [
+              -63.1802,
+              -17.7812
+            ],
+            [
+              -63.1802,
+              -17.781
+            ],
+            [
+              -63.1806,
+              -17.781
+            ],
+            [
+              -63.1806,
+              -17.7812
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Comedor Universitario",
+        "categoria": "comedor",
+        "codigo": "COM",
+        "descripcion": "Comedor central (ubicación de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1793,
+          -17.7835
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Parqueo Módulo 225",
+        "categoria": "parqueo",
+        "codigo": "PQ225",
+        "descripcion": "Estacionamiento (ubicación de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": false,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.181,
+          -17.782
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Servicios Médicos",
+        "categoria": "salud",
+        "codigo": "SMED",
+        "descripcion": "Enfermería y seguro estudiantil (ubicación de ejemplo)",
+        "activo": true,
+        "sede": "Sede de ejemplo",
+        "horario": "Por confirmar",
+        "direccion": "Por confirmar",
+        "accesible": true,
+        "planos": []
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1788,
+          -17.7829
+        ]
+      }
+    }
+  ]
+}

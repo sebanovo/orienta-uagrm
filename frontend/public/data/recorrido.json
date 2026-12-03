@@ -1,0 +1,72 @@
+{
+  "inicio": "m225",
+  "escenas": [
+    {
+      "id": "m225",
+      "titulo": "Módulo 225",
+      "edificio": "M225",
+      "imagen": "/360/m225.jpg",
+      "saltos": [
+        {
+          "destino": "ftec",
+          "yaw": 0,
+          "pitch": -8
+        },
+        {
+          "destino": "crai",
+          "yaw": 90,
+          "pitch": -8
+        }
+      ]
+    },
+    {
+      "id": "ftec",
+      "titulo": "Facultad de Tecnología",
+      "edificio": "FTEC",
+      "imagen": "/360/ftec.jpg",
+      "saltos": [
+        {
+          "destino": "m225",
+          "yaw": 180,
+          "pitch": -8
+        },
+        {
+          "destino": "crai",
+          "yaw": 110,
+          "pitch": -8
+        }
+      ]
+    },
+    {
+      "id": "crai",
+      "titulo": "Biblioteca Central",
+      "edificio": "CRAI",
+      "imagen": "/360/crai.jpg",
+      "saltos": [
+        {
+          "destino": "m225",
+          "yaw": -90,
+          "pitch": -8
+        },
+        {
+          "destino": "fup",
+          "yaw": 60,
+          "pitch": -8
+        }
+      ]
+    },
+    {
+      "id": "fup",
+      "titulo": "FUP - Edificio Docente",
+      "edificio": "FUP",
+      "imagen": "/360/fup.jpg",
+      "saltos": [
+        {
+          "destino": "crai",
+          "yaw": -120,
+          "pitch": -8
+        }
+      ]
+    }
+  ]
+}

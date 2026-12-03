@@ -1,7 +1,7 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconName } from "@/shared/ui";
 
 export interface Filtro {
   id: string;
   etiqueta: string;
-  icono: LucideIcon;
+  icono: IconName;
 }

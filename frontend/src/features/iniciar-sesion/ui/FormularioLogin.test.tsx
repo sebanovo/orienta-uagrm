@@ -5,10 +5,17 @@ import type { AxiosResponse } from "axios";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { http } from "@/shared/api/http";
+import { useSesion } from "@/entities/sesion";
 
+import { iniciarSesion } from "../api";
 import { FormularioLogin } from "./FormularioLogin";
 
+vi.mock("../api", async (original) => ({
+  ...(await original<typeof import("../api")>()),
+  iniciarSesion: vi.fn(),
+}));
+
+const post = vi.mocked(iniciarSesion);
 const onIngreso = vi.fn();
 const correo = () => screen.getByLabelText("Correo institucional");
 const clave = () => screen.getByLabelText("Contraseña");
@@ -38,12 +45,12 @@ function errorHttp(status?: number) {
 }
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  post.mockReset();
+  useSesion.getState().cerrar();
   onIngreso.mockReset();
 });
 
 it("no recarga la página y valida los campos vacíos", () => {
-  const post = vi.spyOn(http, "post");
   montar();
   const formulario = screen.getByRole("form");
   const evento = createEvent.submit(formulario);
@@ -59,7 +66,6 @@ it("no recarga la página y valida los campos vacíos", () => {
 it.each(["ana@gmail.com", "@uagrm.edu.bo", "ana@uagrm.edu.bo.evil.com"])(
   "rechaza el correo %s",
   async (valor) => {
-    const post = vi.spyOn(http, "post");
     montar();
     await userEvent.type(correo(), valor);
     await userEvent.type(clave(), "secreta");
@@ -80,8 +86,8 @@ it("muestra y oculta la contraseña", async () => {
 });
 
 it("envía los datos normalizados, bloquea el botón y avisa al ingresar", async () => {
-  let resolver: (valor: unknown) => void = () => undefined;
-  const post = vi.spyOn(http, "post").mockReturnValue(
+  let resolver = () => {};
+  post.mockReturnValue(
     new Promise((resolve) => {
       resolver = resolve;
     }),
@@ -92,14 +98,16 @@ it("envía los datos normalizados, bloquea el botón y avisa al ingresar", async
   await userEvent.click(enviar());
 
   expect(screen.getByRole("button", { name: "Verificando…" })).toBeDisabled();
-  expect(post).toHaveBeenCalledExactlyOnceWith("/auth/login/", {
+  expect(post).toHaveBeenCalledExactlyOnceWith({
     email: "ana@uagrm.edu.bo",
     password: "secreta",
     remember: true,
   });
   expect(onIngreso).not.toHaveBeenCalled();
-  resolver({});
+  resolver();
   await vi.waitFor(() => expect(onIngreso).toHaveBeenCalledOnce());
+  expect(useSesion.getState().email).toBe("ana@uagrm.edu.bo");
+  expect(JSON.stringify(localStorage)).not.toContain("secreta");
 });
 
 it.each([
@@ -108,7 +116,7 @@ it.each([
   [500, /No hay conexión/],
   [undefined, /No hay conexión/],
 ])("explica el error %s, limpia la clave y permite reintentar", async (status, texto) => {
-  vi.spyOn(http, "post").mockRejectedValue(errorHttp(status));
+  post.mockRejectedValue(errorHttp(status));
   montar();
   await completar();
   await userEvent.click(enviar());
