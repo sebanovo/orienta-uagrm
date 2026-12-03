@@ -21,6 +21,8 @@ dist/
 .npm-cache/
 .pip-cache/
 .tmp-*/
+nginx/certbot-www/*
+!nginx/certbot-www/.gitkeep
 .DS_Store
 Thumbs.db
 

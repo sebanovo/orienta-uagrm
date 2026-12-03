@@ -249,7 +249,8 @@ variables `VITE_*` como build args.
 | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | Django |
 | `DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD` | administrador por defecto |
 | `POSTGRES_DB/USER/PASSWORD/HOST/PORT` | PostGIS |
-| `BACKEND_PORT`, `FRONTEND_PORT`, `HTTP_PORT` | puertos publicados |
+| `BACKEND_PORT`, `FRONTEND_PORT`, `HTTP_PORT`, `HTTPS_PORT` | puertos publicados |
+| `LETSENCRYPT_DIR` | directorio del host con `live/<dominio>/` montado en Nginx |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | acceso directo a la API |
 | `VITE_API_BASE_URL`, `VITE_API_PROXY_TARGET` | API desde el frontend |
 | `VITE_HEALTH_POLL_MS` | intervalo de health |
@@ -284,15 +285,40 @@ docker compose -f docker-compose.dev.yml exec backend \
 
 ## Producción
 
-```bash
-docker compose -f docker-compose.prod.yml up --build -d
+Dominio preparado:
+
+```text
+https://orienta.uagrm.sebaces.fyi
 ```
 
-Antes de desplegar edita `.env`: secreto seguro, `DJANGO_ALLOWED_HOSTS` con el
-dominio/IP, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` y `HTTP_PORT`.
+Pasos resumidos (guía completa en [nginx/HTTPS.md](nginx/HTTPS.md)):
+
+```bash
+# 1. DNS: A orienta.uagrm.sebaces.fyi -> IP pública del servidor
+# 2. Emitir el certificado con el puerto 80 libre
+docker compose -f docker-compose.prod.yml stop nginx
+sudo certbot certonly --standalone -d orienta.uagrm.sebaces.fyi
+
+# 3. Levantar el despliegue
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+El compose monta `/etc/letsencrypt` y `./nginx/certbot-www` en Nginx y publica
+`HTTP_PORT` (80) y `HTTPS_PORT` (443). HTTP redirige a HTTPS salvo los retos
+ACME. Antes de desplegar revisa `.env`:
+
+```env
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,backend,orienta.uagrm.sebaces.fyi
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://orienta.uagrm.sebaces.fyi
+CSRF_TRUSTED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://orienta.uagrm.sebaces.fyi
+HTTP_PORT=80
+HTTPS_PORT=443
+```
+
 **Daphne** sirve HTTP y WebSocket (ASGI), WhiteNoise los estáticos y Nginx el
-borde HTTP/WS, incluido `/media/` desde el volumen compartido. La base de datos
-no se publica al host.
+borde HTTPS/WSS, incluido `/media/` desde el volumen compartido. La base de
+datos y Redis no se publican al host. Con `DJANGO_DEBUG=False`, Django marca las
+cookies de sesión/CSRF como `Secure`; no uses HTTP para el login en producción.
 
 ## Capa del Grupo 18
 
