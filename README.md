@@ -23,11 +23,12 @@ orienta-uagrm/
 │   └── Dockerfile.prod
 ├── frontend/                   # React + TypeScript + Vite + Leaflet (FSD)
 │   ├── src/
-│   │   ├── app/                # bootstrap y estilos globales
-│   │   ├── pages/              # HomePage
-│   │   ├── widgets/            # campus-map, health-status
-│   │   ├── entities/           # health (tipos + api)
-│   │   └── shared/             # http, config/env
+│   │   ├── app/                # bootstrap, rutas, layout y estilos globales
+│   │   ├── pages/              # home, mapa, login, en-desarrollo, no-encontrada
+│   │   ├── widgets/            # site-header, hero-campus, quick-access, campus-map…
+│   │   ├── features/           # buscar-lugar, filtrar-capas, iniciar-sesion
+│   │   ├── entities/           # categoria, filtro, capa, campus, health
+│   │   └── shared/             # ui, assets, http, config
 │   ├── Dockerfile.dev
 │   └── Dockerfile.prod
 ├── nginx/                      # proxy inverso de producción
@@ -115,7 +116,7 @@ Responde `200` si todo está operativo y `503` si algo está degradado.
 
 El frontend consulta esa ruta cada 15 segundos (`VITE_HEALTH_POLL_MS`) a través
 de la instancia de Axios en `src/shared/api/http.ts` y muestra el resultado en el
-widget **Estado del sistema**. En desarrollo, Vite hace proxy de `/api` hacia el
+widget **Estado del sistema** (hoy sin uso en pantalla). En desarrollo, Vite hace proxy de `/api` hacia el
 contenedor `backend`; en producción, Nginx hace el mismo trabajo. Por eso la app
 usa base relativa `/api` y no necesita CORS.
 
@@ -146,6 +147,12 @@ ni de `frontend/`.
 cd frontend
 npm install
 npm run dev        # http://localhost:5173, lee ../.env
+
+# Calidad
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
 El backend local necesita GDAL/GEOS/PROJ instalados (GeoDjango). Por eso se
@@ -192,7 +199,7 @@ las capas del proyecto.
 ## Capa del Grupo 18
 
 El grupo 18 tiene asignada la capa **7 — Federación Universitaria de Profesores y
-Asociaciones de Docentes Facultativos**. La tarjeta lateral del frontend resume
+Asociaciones de Docentes Facultativos**. La tarjeta lateral de `/mapa` resume
 esta capa; los datos se cargan desde el admin o vía API en la siguiente iteración.
 
 ## Siguientes pasos sugeridos

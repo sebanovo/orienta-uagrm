@@ -120,13 +120,14 @@ export function HealthStatusCard() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const first = window.setTimeout(() => void load(), 0);
     const timer = window.setInterval(() => {
       void load();
     }, env.healthPollMs);
 
     return () => {
       requestRef.current += 1;
+      window.clearTimeout(first);
       window.clearInterval(timer);
     };
   }, [load]);
@@ -156,7 +157,7 @@ export function HealthStatusCard() {
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-slate-400 uppercase">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-slate-500 uppercase">
             Servicios
           </p>
           <h2 className="mt-0.5 text-base font-semibold text-slate-900">
@@ -217,7 +218,7 @@ export function HealthStatusCard() {
           </p>
         ) : null}
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-[11px] text-slate-400">
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
           <span>
             Actualizado:{" "}
             <span className="font-medium text-slate-600">
@@ -228,7 +229,7 @@ export function HealthStatusCard() {
             {env.apiBaseUrl}/health/
           </code>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1 text-[11px] text-slate-500">
           Consulta automática cada {Math.round(env.healthPollMs / 1000)} s · WGS84
         </p>
       </div>

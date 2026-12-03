@@ -1,8 +1,8 @@
 # Arquitectura del Frontend — `orienta-uagrm` (React + Vite + FSD)
 
 > Convenciones de arquitectura. El stack actual es React 19 + TypeScript + Vite,
-> Tailwind CSS, Leaflet, react-leaflet y axios. Todavía no hay router ni estado
-> global: se agregan cuando el proyecto los necesite.
+> Tailwind CSS, Leaflet, react-leaflet, axios y react-router-dom. Todavía no hay
+> estado global: se agrega cuando el proyecto lo necesite.
 
 ## 1. Motivación
 
@@ -15,8 +15,8 @@ nivel de abstracción**, con una **regla estricta de dependencias** entre capas.
 cada funcionalidad sea aislada, testeable y reemplazable.
 
 Proyecto: **React 19 + TypeScript + Vite** con **Tailwind CSS**, **Leaflet**
-(`react-leaflet`) y `axios` (HTTP). `zustand` y `react-router-dom` se incorporan
-solo cuando aparezcan estado global o rutas.
+(`react-leaflet`) y `axios` (HTTP). `react-router-dom` (rutas en `app/AppRouter.tsx`).
+`zustand` se incorpora solo cuando aparezca estado global.
 
 ---
 
@@ -61,14 +61,25 @@ Reglas:
 
 ```text
 src/
-├── app/                  # App.tsx (layout) y styles/index.css
-├── pages/                # HomePage (mapa + tarjetas)
+├── app/                  # App, AppRouter, RootLayout y styles/index.css
+├── pages/                # home, mapa, login, en-desarrollo, no-encontrada
 ├── widgets/
+│   ├── site-header/      # marca, navegación y menú móvil
+│   ├── hero-campus/      # portada con buscador y filtros
+│   ├── quick-access/     # accesos por categoría
+│   ├── featured-map/     # acceso destacado al mapa
+│   ├── login-brand/      # panel de marca del login
 │   ├── campus-map/       # mapa Leaflet del campus
-│   └── health-status/    # tarjeta que consulta /api/health/
+│   └── health-status/    # consulta /api/health/ (hoy sin uso en pantalla)
+├── features/
+│   ├── buscar-lugar/     # buscador por texto y voz
+│   ├── filtrar-capas/    # chips de filtro
+│   └── iniciar-sesion/   # formulario de login + api.ts
 ├── entities/
+│   ├── categoria/ filtro/ capa/ campus/  # tipos y constantes
 │   └── health/           # types.ts + api.ts
 └── shared/
+    ├── ui/ assets/ test/ # componentes base, logo y setup de pruebas
     ├── api/              # http.ts (axios)
     └── config/           # env.ts (VITE_*)
 ```
@@ -95,8 +106,7 @@ Definido en `tsconfig.app.json` y `vite.config.ts`:
 ```json
 {
   "compilerOptions": {
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["./src/*"] }
   }
 }
 ```

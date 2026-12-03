@@ -1,0 +1,1 @@
+export { NoEncontradaPage } from "./NoEncontradaPage";
