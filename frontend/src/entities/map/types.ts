@@ -1,4 +1,5 @@
 import type {
+  Feature,
   FeatureCollection,
   Geometry,
   LineString,
@@ -168,6 +169,35 @@ export interface Recursos {
     primer_piso: string;
     segundo_piso: string;
   };
+}
+
+export interface CercanosResponse {
+  punto: { lat: number; lng: number };
+  radio_m: number;
+  total: number;
+  zonas: Feature<Polygon | MultiPolygon, ZonaProperties>[];
+  elementos: FeatureCollection<
+    Geometry,
+    ElementoProperties & { distancia_m: number }
+  >;
+  posiciones: FeatureCollection<
+    Point,
+    PosicionProperties & { distancia_m: number }
+  >;
+}
+
+export interface ZonasContieneResponse {
+  punto: { lat: number; lng: number };
+  total: number;
+  zonas: Feature<Polygon | MultiPolygon, ZonaProperties>[];
+}
+
+export interface RutaDistanciaResponse {
+  slug: string;
+  nombre: string;
+  distancia_calculada_m: number;
+  duracion_estimada_min: number;
+  accesible: boolean;
 }
 
 export interface MapaPayload {

@@ -68,10 +68,12 @@ src/
 │   ├── app-shell/          # header, sidebar, navegación móvil
 │   ├── map-view/           # mapa Leaflet con capas y marcadores
 │   ├── model-viewer/       # GLB Three.js del Edificio FUP
-│   └── panorama-viewer/    # recorridos 360°
+│   ├── panorama-viewer/    # recorridos 360°
+│   └── spatial-query/      # panel de consultas espaciales (radio, zona, distancia)
 ├── entities/
 │   ├── map/                # types, api, useMapa (caché compartida)
-│   ├── session/            # SessionProvider + token DRF
+│   ├── live/               # WebSocket de posiciones (useLivePositions)
+│   ├── session/            # SessionProvider + token DRF + cookie de sesión
 │   ├── admin/              # API de usuarios y resumen
 │   └── health/             # types + api
 └── shared/
@@ -120,6 +122,7 @@ define proxies hacia el backend:
 
 - `/api`, `/admin`, `/static`, `/media` → `VITE_API_PROXY_TARGET`
   (`http://localhost:8000` en local, `http://backend:8000` en Docker).
+- `/ws` → el mismo backend con `ws: true` (posiciones en vivo).
 
 La app usa base relativa (`/api`), así que funciona igual tras el proxy de Vite
 (dev) y tras Nginx (prod), sin CORS. El único `.env` del repositorio está en la

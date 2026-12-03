@@ -6,8 +6,8 @@ Bolivia). Proyecto final de **Sistemas de Información Geográfica**, capa 7 del
 Grupo 18: **Federación Universitaria de Profesores y Asociaciones de Docentes
 Facultativos**.
 
-Stack: **Django 5.2 + GeoDjango + DRF + PostGIS 3.5 + React 19 + TypeScript +
-Vite + Leaflet + Three.js**.
+Stack: **Django 5.2 + GeoDjango + DRF + PostGIS 3.5 + Django Channels + Redis +
+React 19 + TypeScript + Vite + Leaflet + Three.js**.
 
 ![Mapa UAGRM](docs/screenshot-home.png)
 
@@ -25,6 +25,10 @@ Vite + Leaflet + Three.js**.
   elementos importados de OSM), zonas de monitoreo y puntos de interés.
 - **Búsqueda** por nombre/capa, ficha de edificio con superficie calculada y
   **rutas accesibles** paso a paso con guía por voz.
+- **Consultas espaciales reales** en PostGIS: “qué hay a 100/300/500 m”,
+  zona de monitoreo que contiene un punto y distancia calculada de una ruta.
+- **Posiciones en vivo por WebSocket** (Channels + Redis): los usuarios
+  autenticados comparten su ubicación y ven la de los demás en el mapa.
 - **Mapas base** OpenStreetMap y satélite Esri; capas activables y simbología
   por capa.
 - **Recorrido 3D** del Edificio FUP con el modelo GLB, planos PDF de los tres
@@ -96,9 +100,10 @@ docker compose -f docker-compose.dev.yml up --build -d
 | API health | <http://localhost:8000/api/health/> |
 | Django admin | <http://localhost:8000/admin/> |
 | PostGIS | `localhost:5432` |
+| Redis | red interna de Docker (`redis:6379`) |
 
-El backend espera a PostGIS, aplica migraciones, crea el administrador y siembra
-los datos del campus automáticamente.
+El backend espera a PostGIS y Redis, aplica migraciones, crea el administrador y
+siembra los datos del campus automáticamente.
 
 ### Administrador por defecto
 
@@ -175,9 +180,13 @@ curl -s http://localhost:5173/api/recursos/ | python -m json.tool
 | GET | `/api/recursos/` | URLs de imágenes, GLB y planos (static/media) |
 | GET | `/api/capas/` | catálogo de capas |
 | GET | `/api/estadisticas/` | conteos y accesos rápidos |
+| GET | `/api/cercanos/?lat=&lng=&radio=300` | elementos y POI dentro de un radio, con distancia en metros |
+| GET | `/api/zonas/contiene/?lat=&lng=` | zonas de monitoreo que contienen el punto |
+| GET | `/api/rutas/<slug>/distancia/` | longitud calculada de la ruta |
 | GET | `/api/rutas/<slug>/` | ruta y pasos |
 | GET | `/api/recorridos/` | recorridos 360° |
 | GET | `/api/modelos/` | modelos 3D y planos |
+| WS | `/ws/posiciones/` | posiciones en vivo (requiere sesión) |
 | POST | `/api/auth/login/` | token DRF + usuario |
 | GET | `/api/auth/me/` | usuario autenticado |
 | POST | `/api/auth/logout/` | invalida el token |
@@ -187,6 +196,47 @@ curl -s http://localhost:5173/api/recursos/ | python -m json.tool
 
 El frontend usa el proxy `/api` de Vite en desarrollo y de Nginx en producción,
 por lo que no hay CORS en el navegador.
+
+## Consultas espaciales
+
+El botón **Consultas espaciales** del visor usa los endpoints de PostGIS:
+
+```bash
+# Elementos y POI a 300 m de la FUP (distancias en metros)
+curl "http://localhost:8000/api/cercanos/?lat=-17.7744&lng=-63.1925&radio=300"
+
+# Zona que contiene un punto
+curl "http://localhost:8000/api/zonas/contiene/?lat=-17.7774&lng=-63.1918"
+
+# Longitud calculada de la ruta
+curl "http://localhost:8000/api/rutas/fup/distancia/"
+```
+
+`/api/cercanos/` acepta `radio` (10–5000 m), `limite` y `categoria`; devuelve
+las features con `properties.distancia_m` y las zonas que contienen el punto.
+La consulta se resuelve con `ST_DWithin`/`ST_Distance` usando `geography`, por
+lo que el índice GiST se aprovecha y las distancias son reales.
+
+![Consultas espaciales en el visor](docs/screenshot-spatial.png)
+
+## Posiciones en vivo (WebSocket)
+
+El botón **Ubicación en vivo** del mapa:
+
+1. Pide permiso de geolocalización al navegador.
+2. Abre `/ws/posiciones/` autenticado con la **cookie de sesión** (no se expone
+   el token en la URL).
+3. Envía `{lat, lng, precision_m}` cada vez que cambia la posición.
+4. Recibe las posiciones de los demás usuarios conectados y las dibuja en el
+   mapa (naranja) junto con la propia (azul).
+
+El servidor usa **Django Channels + Redis**. La última posición se conserva en
+`posicion_usuario` (PostGIS, Point 4326) mientras el usuario comparte; al
+desconectarse se oculta y se avisa al resto. En producción Nginx reenvía
+`/ws/` con `Upgrade`/`Connection`; en desarrollo lo hace Vite.
+
+> El navegador solo permite geolocalización en HTTPS o `localhost`. Para
+> ejecutar sin Docker/Redis: `CHANNEL_LAYER_BACKEND=memory`.
 
 ## Variables de entorno
 
@@ -205,6 +255,7 @@ variables `VITE_*` como build args.
 | `VITE_HEALTH_POLL_MS` | intervalo de health |
 | `VITE_MAP_CENTER_LAT/LNG/ZOOM` | centro del mapa |
 | `MAP_DEFAULT_LAT/LON/ZOOM` | centro del admin GeoDjango |
+| `REDIS_URL`, `CHANNEL_LAYER_BACKEND` | WebSocket (Redis o `memory` sin Docker) |
 
 ## Base de datos
 
@@ -226,7 +277,7 @@ docker compose -f docker-compose.dev.yml exec db \
 ## Tests
 
 ```bash
-# 13 tests: health, esquema espacial, índices GiST, recursos, auth y admin
+# 18 tests: health, PostGIS/GiST, consultas espaciales, WebSocket, auth y admin
 docker compose -f docker-compose.dev.yml exec backend \
   python manage.py test apps.core apps.lugares apps.usuarios -v 2
 ```
@@ -239,8 +290,9 @@ docker compose -f docker-compose.prod.yml up --build -d
 
 Antes de desplegar edita `.env`: secreto seguro, `DJANGO_ALLOWED_HOSTS` con el
 dominio/IP, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` y `HTTP_PORT`.
-Gunicorn sirve la API, WhiteNoise los estáticos y Nginx el borde HTTP. La base
-de datos no se publica al host.
+**Daphne** sirve HTTP y WebSocket (ASGI), WhiteNoise los estáticos y Nginx el
+borde HTTP/WS, incluido `/media/` desde el volumen compartido. La base de datos
+no se publica al host.
 
 ## Capa del Grupo 18
 

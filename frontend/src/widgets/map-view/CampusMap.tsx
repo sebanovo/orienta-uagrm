@@ -21,6 +21,7 @@ import type {
   PosicionProperties,
   Ruta,
 } from "@/entities/map";
+import type { LivePosition } from "@/entities/live";
 
 export interface MapFocus {
   lat: number;
@@ -39,6 +40,8 @@ interface CampusMapProps {
   focus: MapFocus | null;
   route: Ruta | null;
   userLocation: { lat: number; lng: number } | null;
+  livePositions: LivePosition[];
+  currentUserId?: number;
   onSelectElemento: (properties: ElementoProperties) => void;
   onSelectPosicion: (properties: PosicionProperties) => void;
 }
@@ -74,6 +77,8 @@ export function CampusMap({
   focus,
   route,
   userLocation,
+  livePositions,
+  currentUserId,
   onSelectElemento,
   onSelectPosicion,
 }: CampusMapProps) {
@@ -264,6 +269,29 @@ export function CampusMap({
           ) : null}
         </>
       ) : null}
+
+      {livePositions.map((position) => (
+        <CircleMarker
+          key={`live-${position.usuario_id}`}
+          center={[position.lat, position.lng]}
+          radius={8}
+          pathOptions={{
+            color: "#ffffff",
+            fillColor:
+              position.usuario_id === currentUserId ? "#1d4ed8" : "#f59e0b",
+            fillOpacity: 1,
+            weight: 3,
+          }}
+        >
+          <Tooltip direction="top">
+            {position.nombre}
+            {position.usuario_id === currentUserId ? " (tú)" : ""}
+            {position.precision_m !== null
+              ? ` · ±${Math.round(position.precision_m)} m`
+              : ""}
+          </Tooltip>
+        </CircleMarker>
+      ))}
 
       {userLocation ? (
         <CircleMarker

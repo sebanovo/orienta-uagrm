@@ -1,5 +1,6 @@
 """Capa HTTP de usuarios y administración."""
 
+from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from rest_framework import status
 from rest_framework.decorators import (
@@ -31,6 +32,8 @@ def login_view(request):
         password=serializer.validated_data["password"],
     )
     token = services.obtener_token(user)
+    # La sesión (cookie) autentica el WebSocket; el token autentica la API REST.
+    django_login(request._request, user)
     return Response(
         {"token": token.key, "user": selectors.serializar_usuario(user)},
         status=status.HTTP_200_OK,
@@ -51,7 +54,7 @@ def logout_view(request):
     if request.auth:
         request.auth.delete()
     if request.user and request.user.is_authenticated:
-        django_logout(request)
+        django_logout(request._request)
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 

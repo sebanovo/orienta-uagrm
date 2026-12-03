@@ -1,4 +1,4 @@
-from django.contrib.gis.geos import Point, Polygon
+from django.contrib.gis.geos import LineString, Point, Polygon
 from django.db import connection
 from django.test import TestCase
 
@@ -8,6 +8,7 @@ from apps.lugares.models import (
     ElementoMapa,
     Estilo,
     Posicion,
+    Ruta,
     ZonaMonitoreo,
 )
 from apps.lugares.selectors import mapa_payload
@@ -74,7 +75,7 @@ class EsquemaEspacialTests(TestCase):
                 SELECT tablename, indexdef
                 FROM pg_indexes
                 WHERE tablename IN
-                    ('zona_monitoreo', 'posicion', 'elemento_mapa')
+                    ('zona_monitoreo', 'posicion', 'elemento_mapa', 'posicion_usuario')
                   AND indexdef ILIKE '%USING gist%'
                 """
             )
@@ -83,6 +84,7 @@ class EsquemaEspacialTests(TestCase):
         self.assertIn("zona_monitoreo", tablas)
         self.assertIn("posicion", tablas)
         self.assertIn("elemento_mapa", tablas)
+        self.assertIn("posicion_usuario", tablas)
 
     def test_area_metros_cuadrados(self):
         # ~111 m x ~105 m en la latitud de Santa Cruz.
@@ -119,4 +121,44 @@ class EsquemaEspacialTests(TestCase):
             "/static/lugares/modelos/edificio_fup_web.glb",
         )
         self.assertIn("planta_baja", recursos["planos"])
+
+    def test_consulta_espacial_cercanos(self):
+        response = self.client.get(
+            "/api/cercanos/",
+            {"lat": -17.7775, "lng": -63.1915, "radio": 500},
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertGreaterEqual(payload["total"], 1)
+        self.assertEqual(payload["elementos"]["type"], "FeatureCollection")
+        self.assertGreaterEqual(
+            payload["elementos"]["features"][0]["properties"]["distancia_m"], 0
+        )
+
+    def test_consulta_espacial_zonas(self):
+        response = self.client.get(
+            "/api/zonas/contiene/", {"lat": -17.7775, "lng": -63.1915}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["total"], 1)
+        self.assertEqual(
+            response.json()["zonas"][0]["properties"]["codigo"], "ZONA-TEST"
+        )
+
+    def test_distancia_calculada_de_ruta(self):
+        Ruta.objects.create(
+            nombre="Ruta de prueba",
+            slug="ruta-prueba",
+            geom=LineString(
+                (
+                    (-63.1920, -17.7780),
+                    (-63.1910, -17.7770),
+                ),
+                srid=4326,
+            ),
+            distancia_m=0,
+        )
+        response = self.client.get("/api/rutas/ruta-prueba/distancia/")
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(response.json()["distancia_calculada_m"], 100)
 
