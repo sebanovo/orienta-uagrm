@@ -146,6 +146,13 @@ CSRF_TRUSTED_ORIGINS = env_list(
 )
 CORS_ALLOW_CREDENTIALS = True
 
+# En producción (HTTPS) las cookies viajan solo por TLS. En desarrollo HTTP
+# se mantienen en False para que el login funcione en localhost.
+CSRF_COOKIE_SECURE = env_bool("DJANGO_CSRF_COOKIE_SECURE", not DEBUG)
+SESSION_COOKIE_SECURE = env_bool("DJANGO_SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SAMESITE = "Lax"
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.TokenAuthentication",
