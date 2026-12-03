@@ -1,5 +1,5 @@
 import { FILTROS } from "@/entities/filtro";
-import { Icon } from "@/shared/ui";
+import { Icon } from "@/shared/ui/Icon";
 
 import { useFiltros } from "../model/useFiltros";
 

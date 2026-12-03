@@ -1,6 +1,6 @@
 #!/bin/sh
 # Espera a que PostGIS acepte conexiones, aplica migraciones y arranca el proceso.
-# Se ejecuta tanto en desarrollo (runserver) como en producción (gunicorn).
+# Se ejecuta tanto en desarrollo (runserver ASGI) como en producción (Daphne).
 set -e
 
 echo "[entrypoint] esperando a PostgreSQL/PostGIS..."
@@ -35,5 +35,7 @@ while True:
 PY
 
 python manage.py migrate --noinput
+python manage.py ensure_superuser
+python manage.py seed_sig
 
 exec "$@"

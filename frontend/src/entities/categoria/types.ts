@@ -1,4 +1,4 @@
-import type { IconName } from "@/shared/ui";
+import type { IconName } from "@/shared/ui/iconos";
 
 export type TonoCategoria =
   | "azul"
@@ -14,7 +14,6 @@ export interface Categoria {
   descripcion: string;
   icono: IconName;
   tono: TonoCategoria;
-  /** Número de capa del proyecto, si el equipo es responsable de ella. */
-  capa?: number;
-  enDesarrollo?: boolean;
+  /** Código de la capa que se abre en el mapa. */
+  capa: string;
 }

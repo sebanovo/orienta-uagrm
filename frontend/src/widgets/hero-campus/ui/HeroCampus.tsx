@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { BuscadorLugar } from "@/features/buscar-lugar";
 import { FiltrosCapas } from "@/features/filtrar-capas";
 import { ROUTES } from "@/shared/config/routes";
-import { Icon, PlanoCampus } from "@/shared/ui";
+import { Icon } from "@/shared/ui/Icon";
+import { PlanoCampus } from "@/shared/ui/PlanoCampus";
 
 import fotoUrl from "../assets/estatua-campus.webp";
 

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CATEGORIAS } from "@/entities/categoria";
 import type { Categoria, TonoCategoria } from "@/entities/categoria";
 import { ROUTES } from "@/shared/config/routes";
-import { Badge, Icon } from "@/shared/ui";
+import { Icon } from "@/shared/ui/Icon";
 
 const TONOS: Record<TonoCategoria, string> = {
   azul: "bg-primary-fixed text-primary",
@@ -22,10 +22,10 @@ export function QuickAccess() {
           Accesos Rápidos por Categoría
         </h2>
         <Link
-          to={ROUTES.directorio}
+          to={ROUTES.mapa}
           className="inline-flex items-center gap-1 py-2 text-sm font-semibold text-primary hover:underline"
         >
-          Ver directorio completo
+          Ver todo en el mapa
           <Icon name="arrow_forward" className="size-4" />
         </Link>
       </div>
@@ -41,15 +41,12 @@ export function QuickAccess() {
 }
 
 function TarjetaCategoria({ categoria }: { categoria: Categoria }) {
-  const { id, nombre, descripcion, icono, tono, capa } = categoria;
-  const borde = categoria.enDesarrollo
-    ? "ring-2 ring-brand-crimson"
-    : "ring-1 ring-outline-variant/50";
+  const { nombre, descripcion, icono, tono, capa } = categoria;
 
   return (
     <Link
-      to={`${ROUTES.directorio}?categoria=${id}`}
-      className={`flex h-full flex-col gap-4 rounded-xl bg-surface-lowest p-6 shadow-sm transition-shadow hover:shadow-md ${borde}`}
+      to={`${ROUTES.mapa}?capa=${capa}`}
+      className="flex h-full flex-col gap-4 rounded-xl bg-surface-lowest p-6 shadow-sm ring-1 ring-outline-variant/50 transition-shadow hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-2">
         <span
@@ -57,9 +54,6 @@ function TarjetaCategoria({ categoria }: { categoria: Categoria }) {
         >
           <Icon name={icono} className="size-6" />
         </span>
-        {categoria.enDesarrollo ? (
-          <Badge>{capa ? `Capa ${capa} · ` : ""}En desarrollo</Badge>
-        ) : null}
       </div>
       <div>
         <h3 className="mb-1.5 text-lg leading-6 font-semibold">{nombre}</h3>

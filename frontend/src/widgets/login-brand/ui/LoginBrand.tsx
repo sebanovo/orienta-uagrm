@@ -2,11 +2,11 @@ import { Link } from "react-router-dom";
 
 import { DATOS_LOGIN_PLACEHOLDER } from "@/entities/campus";
 import { ROUTES } from "@/shared/config/routes";
-import { Badge, Logo } from "@/shared/ui";
+import { Logo } from "@/shared/ui/Logo";
 
 export function LoginBrand() {
   return (
-    <aside className="relative hidden overflow-hidden bg-linear-150 from-brand-navy via-[#3b1a3f] via-55% to-brand-crimson p-12 text-white lg:flex lg:flex-col lg:justify-between lg:gap-10">
+    <aside className="tema-marca relative hidden overflow-hidden bg-linear-150 from-brand-navy via-[#3b1a3f] via-55% to-brand-crimson p-12 text-white lg:flex lg:flex-col lg:justify-between lg:gap-10">
       <svg
         className="absolute inset-0 size-full opacity-20"
         aria-hidden="true"
@@ -46,7 +46,6 @@ export function LoginBrand() {
             </div>
           ))}
         </dl>
-        <Badge>PLACEHOLDER · datos por confirmar</Badge>
       </div>
       <p className="relative text-xs text-white/90">
         Universidad Autónoma Gabriel René Moreno · Sistema de Información

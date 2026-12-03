@@ -36,6 +36,8 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # ── Aplicaciones ─────────────────────────────────────────────────────────────
 INSTALLED_APPS = [
+    # ASGI/WebSocket: debe ir antes de staticfiles para habilitar runserver ASGI.
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -47,9 +49,12 @@ INSTALLED_APPS = [
     # Terceros
     "corsheaders",
     "rest_framework",
+    "rest_framework.authtoken",
+    "channels",
     # Apps del proyecto
     "apps.core",
     "apps.lugares",
+    "apps.usuarios",
 ]
 
 MIDDLEWARE = [
@@ -110,9 +115,9 @@ USE_I18N = True
 USE_TZ = True
 
 # ── Archivos estáticos y media ───────────────────────────────────────────────
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 STORAGES = {
@@ -141,8 +146,19 @@ CSRF_TRUSTED_ORIGINS = env_list(
 )
 CORS_ALLOW_CREDENTIALS = True
 
+# En producción (HTTPS) las cookies viajan solo por TLS. En desarrollo HTTP
+# se mantienen en False para que el login funcione en localhost.
+CSRF_COOKIE_SECURE = env_bool("DJANGO_CSRF_COOKIE_SECURE", not DEBUG)
+SESSION_COOKIE_SECURE = env_bool("DJANGO_SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SAMESITE = "Lax"
+
 REST_FRAMEWORK = {
-    # Proyecto inicial sin autenticación. Al agregar login, cambiar a IsAuthenticated.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    # Lectura pública para el visor SIG; las vistas de administración exigen staff.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
@@ -160,6 +176,24 @@ if DEBUG:
 MAP_DEFAULT_LAT = float(env("MAP_DEFAULT_LAT", "-17.77738"))
 MAP_DEFAULT_LON = float(env("MAP_DEFAULT_LON", "-63.19173"))
 MAP_DEFAULT_ZOOM = int(env("MAP_DEFAULT_ZOOM", "16"))
+
+# ── WebSocket / canales ──────────────────────────────────────────────────────
+# En Docker se usa Redis; para ejecutar el backend sin Redis:
+#   CHANNEL_LAYER_BACKEND=memory
+CHANNEL_LAYER_BACKEND = env("CHANNEL_LAYER_BACKEND", "redis")
+REDIS_URL = env("REDIS_URL", "redis://localhost:6379/0")
+
+if CHANNEL_LAYER_BACKEND == "memory":
+    CHANNEL_LAYERS = {
+        "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+    }
 
 # Nginx (producción) termina TLS y reenvía X-Forwarded-Proto.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

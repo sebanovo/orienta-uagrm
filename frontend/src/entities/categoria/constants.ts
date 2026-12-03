@@ -3,6 +3,7 @@ import type { Categoria } from "./types";
 export const CATEGORIAS: readonly Categoria[] = [
   {
     id: "facultades",
+    capa: "3",
     nombre: "Facultades",
     // PLACEHOLDER: cantidad de la maqueta, por confirmar.
     descripcion: "18 Facultades, decanatos y pabellones de aulas",
@@ -11,6 +12,7 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
   {
     id: "bibliotecas",
+    capa: "15",
     nombre: "Bibliotecas",
     descripcion: "Biblioteca Central y bibliotecas especializadas de carrera",
     icono: "menu_book",
@@ -18,6 +20,7 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
   {
     id: "laboratorios",
+    capa: "14",
     nombre: "Laboratorios",
     descripcion: "Cómputo, bioquímica, física y química",
     icono: "science",
@@ -25,6 +28,7 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
   {
     id: "comedores",
+    capa: "19",
     nombre: "Comedores",
     descripcion: "Comedor universitario central y quioscos autorizados",
     icono: "restaurant",
@@ -32,6 +36,7 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
   {
     id: "parqueos-banos",
+    capa: "20",
     nombre: "Parqueos y Baños",
     descripcion: "Estacionamientos para estudiantes, docentes y sanitarios",
     icono: "local_parking",
@@ -39,16 +44,15 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
   {
     id: "fup",
+    capa: "7",
     nombre: "FUP y Asociaciones Docentes",
     descripcion: "Sede FUP, asociaciones facultativas y atención gremial",
     icono: "groups",
     tono: "violeta",
-    capa: 7,
-    // Quitar cuando la capa 7 tenga datos reales.
-    enDesarrollo: true,
   },
   {
     id: "oficinas",
+    capa: "1",
     nombre: "Oficinas Administrativas",
     descripcion: "DAF, Vicerrectorado, Registros, Trámites y Títulos",
     icono: "domain",
@@ -56,6 +60,7 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
   {
     id: "salud-bienestar",
+    capa: "16",
     nombre: "Servicios Médicos y Bienestar",
     descripcion:
       "Seguro universitario estudiantil, enfermería y áreas deportivas",

@@ -15,8 +15,8 @@ export const env = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api",
   healthPollMs: numberFromEnv(import.meta.env.VITE_HEALTH_POLL_MS, 15_000),
   map: {
-    lat: numberFromEnv(import.meta.env.VITE_MAP_CENTER_LAT, -17.7830),
-    lng: numberFromEnv(import.meta.env.VITE_MAP_CENTER_LNG, -63.1800),
-    zoom: numberFromEnv(import.meta.env.VITE_MAP_ZOOM, 17),
+    lat: numberFromEnv(import.meta.env.VITE_MAP_CENTER_LAT, -17.77738),
+    lng: numberFromEnv(import.meta.env.VITE_MAP_CENTER_LNG, -63.19173),
+    zoom: numberFromEnv(import.meta.env.VITE_MAP_ZOOM, 16),
   },
 } as const;

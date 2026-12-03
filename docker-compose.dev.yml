@@ -25,6 +25,19 @@ services:
     networks:
       - orienta_uagrm
 
+  redis:
+    image: redis:7-alpine
+    container_name: orienta-uagrm-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - orienta_uagrm
+
   backend:
     build:
       context: ./backend
@@ -36,13 +49,18 @@ services:
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      CHANNEL_LAYER_BACKEND: redis
       DJANGO_DEBUG: "True"
     volumes:
       - ./backend:/app
+      - media_data:/app/media
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test:
@@ -93,4 +111,5 @@ networks:
 
 volumes:
   pgdata:
+  media_data:
   web_node_modules:

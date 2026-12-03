@@ -1,4 +1,4 @@
-"""Punto de entrada WSGI (producción con Gunicorn)."""
+"""Punto de entrada WSGI (fallback; producción usa ASGI/Daphne)."""
 
 import os
 

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 
-import { Icon } from "@/shared/ui";
+import { Icon } from "@/shared/ui/Icon";
 
 import {
   ETIQUETAS_VOZ,

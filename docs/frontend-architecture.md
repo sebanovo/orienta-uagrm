@@ -1,8 +1,8 @@
 # Arquitectura del Frontend — `orienta-uagrm` (React + Vite + FSD)
 
 > Convenciones de arquitectura. El stack actual es React 19 + TypeScript + Vite,
-> Tailwind CSS, Leaflet, react-leaflet, axios y react-router-dom. El estado
-> global (sesión) usa zustand. Fuente Inter e íconos Material Symbols, sin CDN.
+> Tailwind CSS, Leaflet, react-leaflet y axios. Todavía no hay router ni estado
+> global: se agregan cuando el proyecto los necesite.
 
 ## 1. Motivación
 
@@ -15,8 +15,9 @@ nivel de abstracción**, con una **regla estricta de dependencias** entre capas.
 cada funcionalidad sea aislada, testeable y reemplazable.
 
 Proyecto: **React 19 + TypeScript + Vite** con **Tailwind CSS**, **Leaflet**
-(`react-leaflet`) y `axios` (HTTP). `react-router-dom` (rutas en `app/AppRouter.tsx`).
-`zustand` guarda la sesión (`entities/sesion/store.ts`).
+(`react-leaflet`), **Three.js** (`@types/three`), **Lucide** (iconos),
+**React Router** y `axios` (HTTP). No se usa estado global externo: la sesión
+vive en un Context y el payload del mapa en una caché dentro de `entities/map`.
 
 ---
 
@@ -61,44 +62,39 @@ Reglas:
 
 ```text
 src/
-├── app/                  # App, AppRouter, RootLayout y styles/index.css
-├── pages/                # home, mapa, recorrido, login, en-desarrollo, no-encontrada
+├── app/                    # App.tsx (router), styles/index.css
+├── pages/                  # Home, Mapa, Recorrido 3D, Login, Admin
 ├── widgets/
-│   ├── site-header/      # marca, navegación y menú móvil
-│   ├── hero-campus/      # portada con buscador y filtros
-│   ├── quick-access/     # accesos por categoría
-│   ├── featured-map/     # acceso destacado al mapa
-│   ├── login-brand/      # panel de marca del login
-│   ├── visor-mapa/       # mapa Leaflet y controles
-│   ├── panel-visor/      # panel derecho y ficha
-│   ├── visor-edificio/   # plano y 360
-│   └── health-status/    # consulta /api/health/ (hoy sin uso en pantalla)
-├── features/
-│   ├── buscar-lugar/     # buscador por texto y voz
-│   ├── filtrar-capas/    # chips de filtro
-│   ├── navegar-ruta/     # simulación, voz, banner e itinerario
-│   └── iniciar-sesion/   # formulario de login + api.ts
+│   ├── site-header/       # menú superior (Administración solo para admin)
+│   ├── map-view/           # mapa Leaflet con capas y marcadores
+│   ├── model-viewer/       # GLB Three.js del Edificio FUP
+│   ├── panorama-viewer/    # recorridos 360°
+│   └── spatial-query/      # panel de consultas espaciales (radio, zona, distancia)
 ├── entities/
-│   ├── categoria/ filtro/ campus/  # tipos y constantes
-│   ├── edificio/ ruta/ recorrido/  # datos de public/data
-│   ├── sesion/           # store.ts (zustand)
-│   └── health/           # types.ts + api.ts
+│   ├── map/                # types, api, useMapa (caché compartida)
+│   ├── live/               # WebSocket de posiciones (useLivePositions)
+│   ├── session/            # SessionProvider + token DRF + cookie de sesión
+│   ├── admin/              # API de usuarios y resumen
+│   └── health/             # types + api
 └── shared/
-    ├── ui/ lib/ test/    # componentes base, utilidades y setup de pruebas
-    ├── api/              # http.ts (axios)
-    └── config/           # env.ts (VITE_*)
+    ├── api/                # http.ts (axios + token)
+    ├── config/             # env.ts (VITE_*)
+    ├── lib/                # cn, formatos
+    └── ui/                 # Button, Badge, Modal, Feedback, iconos
 ```
 
 ---
 
 ## 5. Convenciones
 
-- Componentes de **función** + hooks; estado global con **zustand** (`store.ts` por entidad).
-- **HTTP solo** en `entities/*/api.ts` o `features/*/api.ts`; el cliente axios vive en
-  `shared/api/http.ts` e inyecta el `Bearer` token (excluyendo login/registro).
-- **Datos del servidor** vía `api.ts`; **estado** en `store.ts`.
-- **UI reutilizable** en `shared/ui` (Radix + `class-variance-authority` + Tailwind).
-- Rutas en `app/AppRouter.tsx`; rutas privadas protegidas con `RequireAuth`.
+- Componentes de **función** + hooks; el estado de sesión vive en `entities/session`
+  (React Context) y la caché del mapa en `entities/map/useMapa.ts`.
+- **HTTP solo** en `entities/*/api.ts`; el cliente axios vive en
+  `shared/api/http.ts` e inyecta el token `Authorization: Token …` de DRF.
+- **Datos del servidor** vía `api.ts`; el payload del mapa se comparte entre
+  páginas con una caché en memoria para no repetir la petición.
+- **UI reutilizable** en `shared/ui` (Tailwind + componentes propios).
+- Rutas en `app/App.tsx` con React Router; `/admin` redirige a `/login` sin sesión.
 - Evitar `../../../`; usar el alias **`@/`**.
 - Sin lógica de negocio en los componentes de presentación: usar stores/API.
 
@@ -125,6 +121,7 @@ define proxies hacia el backend:
 
 - `/api`, `/admin`, `/static`, `/media` → `VITE_API_PROXY_TARGET`
   (`http://localhost:8000` en local, `http://backend:8000` en Docker).
+- `/ws` → el mismo backend con `ws: true` (posiciones en vivo).
 
 La app usa base relativa (`/api`), así que funciona igual tras el proxy de Vite
 (dev) y tras Nginx (prod), sin CORS. El único `.env` del repositorio está en la

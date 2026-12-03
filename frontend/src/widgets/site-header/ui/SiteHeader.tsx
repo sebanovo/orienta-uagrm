@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 
-import { useSesion } from "@/entities/sesion";
+import { useSession } from "@/entities/session";
 import { NAV_ITEMS, ROUTES } from "@/shared/config/routes";
-import { ButtonLink, Icon, Logo } from "@/shared/ui";
+import { ButtonLink } from "@/shared/ui/ButtonLink";
+import { Icon } from "@/shared/ui/Icon";
+import { Logo } from "@/shared/ui/Logo";
 
 const MENU_ID = "menu-movil";
 
@@ -14,15 +15,9 @@ const ENLACE =
 const LOGIN =
   "items-center justify-center gap-2 rounded-xl bg-surface-low px-4 py-3 text-sm font-semibold whitespace-nowrap text-on-surface transition-colors hover:bg-brand-navy-soft";
 
-interface SiteHeaderProps {
-  /** Reemplaza al botón «Abrir mapa» en el visor. */
-  centro?: ReactNode;
-  acciones?: ReactNode;
-  menuExtra?: (cerrar: () => void) => ReactNode;
-}
-
-export function SiteHeader({ centro, acciones, menuExtra }: SiteHeaderProps) {
-  const enVisor = Boolean(centro ?? menuExtra);
+export function SiteHeader() {
+  const { pathname } = useLocation();
+  const enVisor = pathname.startsWith(ROUTES.mapa);
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement>(null);
 
@@ -57,10 +52,7 @@ export function SiteHeader({ centro, acciones, menuExtra }: SiteHeaderProps) {
           <EnlacesNav />
         </nav>
 
-        {centro ? <div className="min-w-0 max-w-md flex-1">{centro}</div> : null}
-
         <div className="flex items-center gap-2">
-          {acciones}
           <BotonSesion className="hidden lg:inline-flex" />
           {enVisor ? null : (
             <ButtonLink to={ROUTES.mapa} className="hidden tablet:inline-flex">
@@ -90,7 +82,6 @@ export function SiteHeader({ centro, acciones, menuExtra }: SiteHeaderProps) {
       >
         <div className="flex flex-col gap-1">
           <EnlacesNav onNavegar={cerrar} />
-          {menuExtra?.(cerrar)}
           <BotonSesion onClick={cerrar} className="mt-2 flex lg:hidden" />
           {enVisor ? null : (
             <ButtonLink
@@ -115,15 +106,18 @@ function BotonSesion({
   className: string;
   onClick?: () => void;
 }) {
-  const { email, cerrar } = useSesion();
+  const { user, loading, logout } = useSession();
 
-  if (email) {
+  if (loading) {
+    return null;
+  }
+  if (user) {
     return (
       <button
         type="button"
-        title={email}
+        title={`${user.nombre} (${user.email})`}
         onClick={() => {
-          cerrar();
+          void logout();
           onClick?.();
         }}
         className={`${LOGIN} ${className}`}
@@ -142,7 +136,9 @@ function BotonSesion({
 }
 
 function EnlacesNav({ onNavegar }: { onNavegar?: () => void }) {
-  return NAV_ITEMS.map(({ to, label }) => (
+  const { isAdmin } = useSession();
+
+  return NAV_ITEMS.filter(({ soloAdmin }) => isAdmin || !soloAdmin).map(({ to, label }) => (
     <NavLink
       key={to}
       to={to}

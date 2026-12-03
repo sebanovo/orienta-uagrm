@@ -114,9 +114,10 @@ Encapsulan lo externo y lo hacen **mockeable** en tests:
 - `users/pagues.py` → Stripe.
 
 ### 2.7 Tasks
-La inferencia Mask R-CNN y la validación/registro on-chain son costosos: se recomienda
-moverlos a una cola (Celery/RQ) y exponer un estado consultable. Mientras no exista cola,
-`gunicorn` corre con **1 worker** para no duplicar el modelo en memoria.
+El trabajo costoso (inferencia, importaciones grandes, envío masivo de correos)
+debe moverse a una cola (Celery/RQ) y exponer un estado consultable. El servidor
+ASGI (Daphne) atiende HTTP y WebSocket; no se debe bloquear el event loop con
+tareas síncronas pesadas.
 
 ### 2.8 Excepciones de dominio
 Definir excepciones propias (`ValidationError`, `NotFound`, `PermissionDenied`, `Conflict`) y
@@ -189,10 +190,20 @@ plans/
 | App | Responsabilidad | Capas |
 |-----|-----------------|-------|
 | `core` | `GET /api/health/`: estado de la API, PostgreSQL y PostGIS | `selectors.py` + `views.py` delgada |
-| `lugares` | Modelo espacial `Lugar` (punto/línea/polígono, WGS84) y admin con mapa | `models.py` + `admin.py`; API GeoJSON pendiente |
+| `lugares` | Modelos espaciales (capas, estilos, zonas, posiciones, elementos, rutas, tours, 3D), API GeoJSON, admin con mapa y `seed_sig` | `models.py`, `selectors.py`, `views.py`, `admin.py`, `management/commands/` |
+| `usuarios` | Perfil/rol, login, API admin y WebSocket de posiciones en vivo | `models.py`, `services.py`, `selectors.py`, `views.py`, `consumers.py`, `routing.py` |
 
-Próximos pasos: agregar `selectors.py` para consultas espaciales, `serializers.py`
-para GeoJSON y views para búsquedas por capa/radio.
+El backend corre como **ASGI** (Daphne) para atender WebSocket y HTTP. Channels
+usa Redis como channel layer (`CHANNEL_LAYERS`); el consumer autentica por la
+cookie de sesión de Django y guarda la última posición en `posicion_usuario`.
+Los assets fijos viven en `apps/lugares/static/lugares/` y se sirven con
+`static()` (Django/WhiteNoise). La foto editable de la FUP usa
+`Posicion.foto` (`ImageField`) y `MEDIA_ROOT`; Nginx sirve `/media/` en
+producción desde el volumen compartido `media_data`.
+
+El payload del visor (`/api/mapa/`) se arma en `lugares/selectors.py` para que las
+vistas queden delgadas. La autenticación usa `rest_framework.authtoken`; las
+vistas de administración exigen `IsAdminUser`.
 
 > Regla de migración incremental: por cada endpoint nuevo, extraer primero la lógica
 > a un Service/Selector y dejar la View/Serializer como fachada.

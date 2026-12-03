@@ -1,43 +1,93 @@
-import { useLayoutEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { X } from "lucide-react";
 
-import { IconButton } from "./IconButton";
+import { cn } from "@/shared/lib/cn";
 
-interface ModalProps {
-  titulo: string;
-  onCerrar: () => void;
+export function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  className,
+  size = "md",
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
   children: ReactNode;
-  amplio?: boolean;
-}
+  className?: string;
+  size?: "sm" | "md" | "lg" | "xl";
+}) {
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose]);
 
-export function Modal({ titulo, onCerrar, children, amplio }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  if (!open) {
+    return null;
+  }
 
-  useLayoutEffect(() => {
-    const dialogo = ref.current;
-    dialogo?.showModal();
-    return () => dialogo?.close();
-  }, []);
+  const sizes = {
+    sm: "max-w-md",
+    md: "max-w-2xl",
+    lg: "max-w-4xl",
+    xl: "max-w-6xl",
+  };
 
   return (
-    <dialog
-      ref={ref}
-      aria-label={titulo}
-      onCancel={(event) => {
-        event.preventDefault();
-        onCerrar();
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
       }}
-      className={`m-auto max-h-[94dvh] w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-surface-lowest text-on-surface shadow-xl backdrop:bg-on-surface/60 ${
-        amplio ? "max-w-6xl" : "max-w-md"
-      }`}
     >
-      <div className="flex max-h-[94dvh] flex-col">
-        <header className="flex items-center justify-between gap-2 border-b border-outline-variant py-2 pr-2 pl-5">
-          <h2 className="text-lg font-semibold">{titulo}</h2>
-          <IconButton icon="close" label="Cerrar" onClick={onCerrar} />
-        </header>
-        <div className="min-h-0 flex-1 overflow-auto p-5">{children}</div>
+      <div
+        className={cn(
+          "flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl",
+          sizes[size],
+          className,
+        )}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-slate-900">
+              {title}
+            </h2>
+            {subtitle ? (
+              <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Cerrar"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="overflow-y-auto">{children}</div>
       </div>
-    </dialog>
+    </div>
   );
 }

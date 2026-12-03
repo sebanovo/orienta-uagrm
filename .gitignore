@@ -7,7 +7,8 @@ __pycache__/
 .venv/
 venv/
 staticfiles/
-media/
+backend/media/*
+!backend/media/.gitkeep
 .pytest_cache/
 .mypy_cache/
 
@@ -20,5 +21,15 @@ dist/
 .npm-cache/
 .pip-cache/
 .tmp-*/
+nginx/certbot-www/*
+!nginx/certbot-www/.gitkeep
+
+# Despliegue (llave privada y secretos)
+deploy/ssh/
+deploy/.env.prod
+deploy/CREDENTIALS.txt
 .DS_Store
 Thumbs.db
+
+# Archivos temporales
+.tmp*

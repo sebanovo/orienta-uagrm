@@ -4,7 +4,7 @@ export function Logo({ claro = false }: { claro?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <img
-        src="/logo-orienta-uagrm.png"
+        src="/logo-mark.png"
         alt=""
         width={44}
         height={44}

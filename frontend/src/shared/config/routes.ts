@@ -1,16 +1,14 @@
 export const ROUTES = {
   inicio: "/",
   mapa: "/mapa",
-  recorrido: "/recorrido",
-  directorio: "/directorio",
-  ayuda: "/ayuda",
+  recorrido: "/recorrido-3d",
+  admin: "/admin",
   login: "/login",
-  recuperar: "/recuperar-contrasena",
 } as const;
 
 export const NAV_ITEMS = [
-  { label: "Inicio", to: ROUTES.inicio },
-  { label: "Mapa Interactivo", to: ROUTES.mapa },
-  { label: "Recorrido", to: ROUTES.recorrido },
-  { label: "Directorio", to: ROUTES.directorio },
+  { label: "Inicio", to: ROUTES.inicio, soloAdmin: false },
+  { label: "Mapa (Visor SIG)", to: ROUTES.mapa, soloAdmin: false },
+  { label: "Recorrido 3D", to: ROUTES.recorrido, soloAdmin: false },
+  { label: "Administración", to: ROUTES.admin, soloAdmin: true },
 ] as const;
