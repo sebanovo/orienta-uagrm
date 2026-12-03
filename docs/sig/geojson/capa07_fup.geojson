@@ -1,0 +1,27 @@
+{
+  "type": "FeatureCollection",
+  "generator": "overpass-turbo",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
+  "timestamp": "2026-11-26T01:36:35Z",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "node/3882291429",
+      "properties": {
+        "@id": "node/3882291429",
+        "addr:city": "Santa Cruz de la Sierra",
+        "addr:street": "Avenida 26 de Febrero",
+        "name": "Federación Universitaria de Profesores",
+        "office": "yes",
+        "short_name": "FUP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -63.1925445,
+          -17.7743915
+        ]
+      }
+    }
+  ]
+}
