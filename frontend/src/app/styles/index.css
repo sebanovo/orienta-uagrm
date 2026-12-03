@@ -1,23 +1,70 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans:
+    "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display:
+    "Plus Jakarta Sans", "Inter", "Segoe UI Variable", system-ui, sans-serif;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-[#f5f6ff] text-slate-900 antialiased;
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 }
 
-/* Leaflet debe quedar por debajo del header sticky. */
+@layer components {
+  .input-sig {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100;
+  }
+}
+
+/* Leaflet debe quedar por debajo del header sticky y de los paneles. */
 .leaflet-container {
   z-index: 0;
   background-color: #e2e8f0;
-  font-family: inherit;
+  font-family: var(--font-sans);
 }
 
 .leaflet-control-attribution {
   font-size: 10px;
   line-height: 1.3;
+}
+
+.leaflet-control-zoom a {
+  border-radius: 10px !important;
+  color: #475569;
+}
+
+.leaflet-tooltip {
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgb(15 23 42 / 0.12);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+::selection {
+  background: #bfdbfe;
 }
