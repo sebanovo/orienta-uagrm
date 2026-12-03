@@ -35,5 +35,7 @@ while True:
 PY
 
 python manage.py migrate --noinput
+python manage.py ensure_superuser
+python manage.py seed_sig
 
 exec "$@"

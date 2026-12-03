@@ -7,7 +7,8 @@ __pycache__/
 .venv/
 venv/
 staticfiles/
-media/
+backend/media/*
+!backend/media/.gitkeep
 .pytest_cache/
 .mypy_cache/
 
@@ -22,3 +23,6 @@ dist/
 .tmp-*/
 .DS_Store
 Thumbs.db
+
+# Archivos temporales
+.tmp*
