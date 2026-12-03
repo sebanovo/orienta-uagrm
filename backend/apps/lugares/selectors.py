@@ -64,8 +64,12 @@ def capas_publicas():
         Capa.objects.filter(activa=True, publica=True)
         .select_related("estilo")
         .annotate(
+            # Puntos fijos incluidos; distinct evita multiplicar por el doble join.
             total_elementos=Count(
-                "elementos", filter=Q(elementos__activo=True)
+                "elementos", filter=Q(elementos__activo=True), distinct=True
+            )
+            + Count(
+                "posiciones", filter=Q(posiciones__activa=True), distinct=True
             )
         )
         .order_by("orden", "codigo")
