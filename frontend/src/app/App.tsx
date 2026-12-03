@@ -5,7 +5,8 @@ import { SessionProvider } from "@/entities/session";
 import { HomePage } from "@/pages/HomePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MapPage } from "@/pages/MapPage";
-import { AppShell } from "@/widgets/app-shell";
+
+import { RootLayout } from "./RootLayout";
 
 const AdminPage = lazy(() =>
   import("@/pages/AdminPage").then((module) => ({ default: module.AdminPage })),
@@ -42,7 +43,7 @@ export function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route element={<AppShell />}>
+            <Route element={<RootLayout />}>
               <Route index element={<HomePage />} />
               <Route path="mapa" element={<MapPage />} />
               <Route path="recorrido-3d" element={<TourPage />} />

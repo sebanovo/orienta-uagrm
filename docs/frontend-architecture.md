@@ -65,7 +65,7 @@ src/
 ├── app/                    # App.tsx (router), styles/index.css
 ├── pages/                  # Home, Mapa, Recorrido 3D, Login, Admin
 ├── widgets/
-│   ├── app-shell/          # header, sidebar, navegación móvil
+│   ├── site-header/       # menú superior (Administración solo para admin)
 │   ├── map-view/           # mapa Leaflet con capas y marcadores
 │   ├── model-viewer/       # GLB Three.js del Edificio FUP
 │   ├── panorama-viewer/    # recorridos 360°
@@ -107,8 +107,7 @@ Definido en `tsconfig.app.json` y `vite.config.ts`:
 ```json
 {
   "compilerOptions": {
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["./src/*"] }
   }
 }
 ```

@@ -80,6 +80,12 @@ CATEGORIA_A_CAPA = {
     CategoriaLugar.OTRO: "3",
 }
 
+# Elementos cuyo nombre confunde al clasificador: id OSM -> (categoría, capa).
+# La FUL es la federación de estudiantes: no pertenece a la capa 7 (docentes).
+EXCEPCIONES_OSM = {
+    "way/310183821": (CategoriaLugar.OTRO, "16"),
+}
+
 DEMO_USERS = [
     ("Carlos", "Mendoza", "cmendoza@uagrm.edu.bo", "editor", "7"),
     ("Mariana", "Rios", "mrios@uagrm.edu.bo", "editor", "3"),
@@ -137,6 +143,14 @@ def _clasificar(props: dict) -> str:
     if any(k in nombre for k in ("facultad", "módulo", "modulo", "aula", "pabell")):
         return CategoriaLugar.MODULO
     return CategoriaLugar.OTRO
+
+
+def _categoria_y_capa(props: dict) -> tuple[str, str]:
+    excepcion = EXCEPCIONES_OSM.get(props.get("@id"))
+    if excepcion:
+        return excepcion
+    categoria = _clasificar(props)
+    return categoria, CATEGORIA_A_CAPA.get(categoria, "3")
 
 
 def _propiedades_utiles(props: dict) -> dict:
@@ -323,8 +337,7 @@ class Command(BaseCommand):
             except Exception:
                 continue
 
-            categoria = _clasificar(props)
-            codigo_capa = CATEGORIA_A_CAPA.get(categoria, "3")
+            categoria, codigo_capa = _categoria_y_capa(props)
             nombre = (props.get("name") or "").strip()
             if not nombre:
                 identificador = props.get("uagrm:id") or props.get("@id") or ""

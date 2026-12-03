@@ -11,7 +11,7 @@ function numberFromEnv(value: string | undefined, fallback: number): number {
  * Los valores provienen del único `.env` de la raíz del repositorio.
  */
 export const env = {
-  appName: import.meta.env.VITE_APP_NAME ?? "Mapa UAGRM",
+  appName: import.meta.env.VITE_APP_NAME ?? "Orienta UAGRM",
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api",
   healthPollMs: numberFromEnv(import.meta.env.VITE_HEALTH_POLL_MS, 15_000),
   map: {

@@ -2,6 +2,7 @@ from django.contrib.gis.geos import LineString, Point, Polygon
 from django.db import connection
 from django.test import TestCase
 
+from apps.lugares.management.commands.seed_sig import _categoria_y_capa
 from apps.lugares.models import (
     Capa,
     CategoriaLugar,
@@ -90,6 +91,15 @@ class EsquemaEspacialTests(TestCase):
         # ~111 m x ~105 m en la latitud de Santa Cruz.
         self.assertGreater(self.elemento.area_m2, 11_000)
         self.assertLess(self.elemento.area_m2, 12_500)
+
+    def test_total_de_capa_suma_elementos_y_posiciones(self):
+        self.assertEqual(mapa_payload()["capas"][0]["total"], 2)
+
+    def test_la_ful_no_pertenece_a_la_capa_de_docentes(self):
+        props = {"@id": "way/310183821", "name": "Federación Universitaria Local"}
+        self.assertEqual(_categoria_y_capa(props), (CategoriaLugar.OTRO, "16"))
+        props = {"@id": "x", "name": "Federación Universitaria de Profesores"}
+        self.assertEqual(_categoria_y_capa(props), (CategoriaLugar.GREMIAL, "7"))
 
     def test_mapa_payload_incluye_capas_y_geojson(self):
         payload = mapa_payload()

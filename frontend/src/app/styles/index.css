@@ -5,15 +5,43 @@
     "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-display:
     "Plus Jakarta Sans", "Inter", "Segoe UI Variable", system-ui, sans-serif;
+  --breakpoint-tablet: 47.5rem;
+
+  /* Marca */
+  --color-brand-navy: #0f2a4a;
+  --color-brand-crimson: #a3122b;
+  --color-brand-navy-soft: #e7edf5;
+  --color-brand-crimson-soft: #fbe9ec;
+
+  /* Maqueta: botones y superficies */
+  --color-primary: #004ac6;
+  --color-primary-container: #2563eb;
+  --color-primary-fixed: #dbe1ff;
+  --color-background: #faf8ff;
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #f2f3ff;
+  --color-on-surface: #131b2e;
+  --color-on-surface-variant: #434655;
+  --color-outline: #737686;
+  --color-outline-variant: #c3c6d7;
+  --color-secondary: #006b5f;
+  --color-secondary-soft: #d3f5ef;
+  --color-tertiary: #7c329b;
+  --color-tertiary-soft: #f8d8ff;
+  --color-error: #ba1a1a;
+  --color-error-soft: #ffdad6;
+  --color-on-error-soft: #93000a;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* Sin rebote al pasar el tope: el header no se despega. */
+    overscroll-behavior-y: none;
   }
 
   body {
-    @apply bg-[#f5f6ff] text-slate-900 antialiased;
+    @apply bg-background text-on-surface antialiased;
     font-family: var(--font-sans);
   }
 
@@ -27,6 +55,12 @@
 }
 
 @layer components {
+  /* Inicio y login: títulos en Inter. */
+  .tema-marca :is(h1, h2, h3) {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+  }
+
   .input-sig {
     @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100;
   }
@@ -57,6 +91,16 @@
   font-size: 11px;
 }
 
+/* Barra de desplazamiento discreta para paneles. */
+.scroll-fino {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.scroll-fino:hover {
+  scrollbar-color: #94a3b8 transparent;
+}
+
 .scrollbar-none {
   scrollbar-width: none;
 }
@@ -67,4 +111,24 @@
 
 ::selection {
   background: #bfdbfe;
+}
+
+/* Edge agrega su propio ojo a las contraseñas; el formulario ya tiene uno. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

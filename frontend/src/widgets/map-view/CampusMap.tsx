@@ -106,6 +106,10 @@ export function CampusMap({
   const posiciones = useMemo(
     () =>
       data.posiciones.features.filter((feature) => {
+        const capa = feature.properties?.capa;
+        if (capa && !activeCapas.has(capa.codigo)) {
+          return false;
+        }
         if (!term) {
           return true;
         }
@@ -113,7 +117,7 @@ export function CampusMap({
           .toLowerCase()
           .includes(term);
       }),
-    [data.posiciones, term],
+    [data.posiciones, activeCapas, term],
   );
 
   const fup = posiciones.find(

@@ -5,21 +5,19 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Compass,
   Eye,
   EyeOff,
   Layers,
   LockKeyhole,
   Mail,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import { useSession } from "@/entities/session";
-import { useRecursos } from "@/entities/map";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Spinner } from "@/shared/ui/Feedback";
+import { LoginBrand } from "@/widgets/login-brand";
 
 function loginError(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -50,7 +48,6 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, loading, login } = useSession();
-  const { recursos } = useRecursos();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
@@ -89,74 +86,10 @@ export function LoginPage() {
 
   return (
     <div className="min-h-dvh bg-[#f3f5ff]">
-      <div className="mx-auto grid min-h-dvh max-w-7xl lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="relative hidden overflow-hidden bg-slate-950 p-10 lg:flex lg:flex-col lg:justify-between">
-          {recursos?.campus_aerial ? (
-            <img
-              src={recursos.campus_aerial}
-              alt="Campus UAGRM"
-              className="absolute inset-0 h-full w-full object-cover opacity-80"
-            />
-          ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,#1e3a8a,transparent_55%),radial-gradient(circle_at_80%_80%,#0f766e,transparent_45%)]" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-blue-950/55 to-slate-950/80" />
+      <div className="grid min-h-dvh lg:grid-cols-2">
+        <LoginBrand />
 
-          <div className="relative">
-            <Link to="/" className="inline-flex items-center gap-2.5 text-white">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/95 p-1 shadow-lg shadow-blue-950/30">
-                <img
-                  src="/logo-mark.png"
-                  alt="Logo Mapa UAGRM"
-                  className="h-10 w-10 object-contain"
-                />
-              </span>
-              <span className="leading-tight">
-                <span className="block text-lg font-extrabold tracking-tight">Mapa UAGRM</span>
-                <span className="block text-[11px] text-white/60">Santa Cruz, Bolivia</span>
-              </span>
-            </Link>
-          </div>
-
-          <div className="relative max-w-md">
-            <Badge tone="slate" className="bg-white/10 text-white ring-white/20">
-              <Sparkles className="h-3 w-3" />
-              Plataforma oficial de navegación
-            </Badge>
-            <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-white">
-              Encuentra tu camino en la universidad.
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-white/65">
-              Accede al visor cartográfico para editar y administrar las capas del
-              campus, o explora el mapa como visitante.
-            </p>
-            <div className="mt-6 grid max-w-sm grid-cols-3 gap-2">
-              {[
-                { value: "22", label: "Capas SIG" },
-                { value: "6", label: "Sedes" },
-                { value: "360°", label: "Recorridos" },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-2xl border border-white/15 bg-white/10 p-3 text-white backdrop-blur"
-                >
-                  <p className="text-xl font-extrabold">{item.value}</p>
-                  <p className="text-[10px] text-white/60">{item.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative flex items-center justify-between text-[10px] text-white/50">
-            <span>Universidad Autónoma Gabriel René Moreno</span>
-            <span className="flex items-center gap-1">
-              <Compass className="h-3 w-3" />
-              WGS84
-            </span>
-          </div>
-        </section>
-
-        <section className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14">
+        <main className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:px-14">
           <div className="mx-auto w-full max-w-md">
             <div className="flex items-center justify-between">
               <Link
@@ -174,12 +107,12 @@ export function LoginPage() {
             <div className="mt-8">
               <img
                 src="/logo-mark.png"
-                alt="Logo Mapa UAGRM"
+                alt="Logo Orienta UAGRM"
                 className="h-12 w-12 object-contain"
               />
-              <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-950">
+              <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-950">
                 Iniciar sesión
-              </h2>
+              </h1>
               <p className="mt-1 text-sm text-slate-500">
                 Ingresa con tus credenciales institucionales para acceder a la
                 administración cartográfica.
@@ -293,7 +226,7 @@ export function LoginPage() {
               Servidor SIG UAGRM activo · WGS84 / EPSG:4326
             </p>
           </div>
-        </section>
+        </main>
       </div>
     </div>
   );

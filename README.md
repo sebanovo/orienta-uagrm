@@ -59,7 +59,7 @@ orienta-uagrm/
 │   ├── src/
 │   │   ├── app/                  # router, providers, estilos
 │   │   ├── pages/                # Inicio, Mapa, Recorrido 3D, Login, Admin
-│   │   ├── widgets/              # app-shell, map-view, model-viewer, panorama
+│   │   ├── widgets/              # site-header, map-view, model-viewer, panorama
 │   │   ├── entities/             # map, session, admin, health
 │   │   └── shared/               # api, config, ui, lib
 │   └── Dockerfile.dev / .prod
