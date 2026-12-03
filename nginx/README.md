@@ -64,6 +64,7 @@ excepto `/.well-known/acme-challenge/`.
 ## Archivos
 
 - **`default.conf`** — configuración activa del proxy inverso con TLS.
+- **`default.http.conf`** — bootstrap HTTP sin TLS (solo antes del certificado).
 - **`HTTPS.md`** — emisión, renovación y verificación del certificado.
 - **`certbot-www/`** — webroot ACME compartido con Certbot.
 - **`Dockerfile`** — imagen opcional que empaqueta `default.conf`; el compose de

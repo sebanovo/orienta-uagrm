@@ -251,6 +251,8 @@ variables `VITE_*` como build args.
 | `POSTGRES_DB/USER/PASSWORD/HOST/PORT` | PostGIS |
 | `BACKEND_PORT`, `FRONTEND_PORT`, `HTTP_PORT`, `HTTPS_PORT` | puertos publicados |
 | `LETSENCRYPT_DIR` | directorio del host con `live/<dominio>/` montado en Nginx |
+| `DOCKERHUB_USERNAME`, `IMAGE_TAG` | imágenes publicadas para producción |
+| `NGINX_CONF` | `default.conf` (HTTPS) o `default.http.conf` (bootstrap) |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | acceso directo a la API |
 | `VITE_API_BASE_URL`, `VITE_API_PROXY_TARGET` | API desde el frontend |
 | `VITE_HEALTH_POLL_MS` | intervalo de health |
@@ -285,7 +287,7 @@ docker compose -f docker-compose.dev.yml exec backend \
 
 ## Producción
 
-Dominio preparado:
+El despliegue actual está documentado en [deploy/README.md](deploy/README.md):
 
 ```text
 https://orienta.uagrm.sebaces.fyi
@@ -306,7 +308,6 @@ docker compose -f docker-compose.prod.yml up -d --build
 El compose monta `/etc/letsencrypt` y `./nginx/certbot-www` en Nginx y publica
 `HTTP_PORT` (80) y `HTTPS_PORT` (443). HTTP redirige a HTTPS salvo los retos
 ACME. Antes de desplegar revisa `.env`:
-
 ```env
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,backend,orienta.uagrm.sebaces.fyi
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://orienta.uagrm.sebaces.fyi
