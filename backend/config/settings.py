@@ -47,9 +47,11 @@ INSTALLED_APPS = [
     # Terceros
     "corsheaders",
     "rest_framework",
+    "rest_framework.authtoken",
     # Apps del proyecto
     "apps.core",
     "apps.lugares",
+    "apps.usuarios",
 ]
 
 MIDDLEWARE = [
@@ -110,9 +112,9 @@ USE_I18N = True
 USE_TZ = True
 
 # ── Archivos estáticos y media ───────────────────────────────────────────────
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 STORAGES = {
@@ -142,7 +144,11 @@ CSRF_TRUSTED_ORIGINS = env_list(
 CORS_ALLOW_CREDENTIALS = True
 
 REST_FRAMEWORK = {
-    # Proyecto inicial sin autenticación. Al agregar login, cambiar a IsAuthenticated.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    # Lectura pública para el visor SIG; las vistas de administración exigen staff.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
