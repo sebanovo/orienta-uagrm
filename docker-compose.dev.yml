@@ -39,6 +39,7 @@ services:
       DJANGO_DEBUG: "True"
     volumes:
       - ./backend:/app
+      - media_data:/app/media
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -93,4 +94,5 @@ networks:
 
 volumes:
   pgdata:
+  media_data:
   web_node_modules:

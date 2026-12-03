@@ -15,8 +15,9 @@ nivel de abstracción**, con una **regla estricta de dependencias** entre capas.
 cada funcionalidad sea aislada, testeable y reemplazable.
 
 Proyecto: **React 19 + TypeScript + Vite** con **Tailwind CSS**, **Leaflet**
-(`react-leaflet`) y `axios` (HTTP). `zustand` y `react-router-dom` se incorporan
-solo cuando aparezcan estado global o rutas.
+(`react-leaflet`), **Three.js** (`@types/three`), **Lucide** (iconos),
+**React Router** y `axios` (HTTP). No se usa estado global externo: la sesión
+vive en un Context y el payload del mapa en una caché dentro de `entities/map`.
 
 ---
 
@@ -61,28 +62,37 @@ Reglas:
 
 ```text
 src/
-├── app/                  # App.tsx (layout) y styles/index.css
-├── pages/                # HomePage (mapa + tarjetas)
+├── app/                    # App.tsx (router), styles/index.css
+├── pages/                  # Home, Mapa, Recorrido 3D, Login, Admin
 ├── widgets/
-│   ├── campus-map/       # mapa Leaflet del campus
-│   └── health-status/    # tarjeta que consulta /api/health/
+│   ├── app-shell/          # header, sidebar, navegación móvil
+│   ├── map-view/           # mapa Leaflet con capas y marcadores
+│   ├── model-viewer/       # GLB Three.js del Edificio FUP
+│   └── panorama-viewer/    # recorridos 360°
 ├── entities/
-│   └── health/           # types.ts + api.ts
+│   ├── map/                # types, api, useMapa (caché compartida)
+│   ├── session/            # SessionProvider + token DRF
+│   ├── admin/              # API de usuarios y resumen
+│   └── health/             # types + api
 └── shared/
-    ├── api/              # http.ts (axios)
-    └── config/           # env.ts (VITE_*)
+    ├── api/                # http.ts (axios + token)
+    ├── config/             # env.ts (VITE_*)
+    ├── lib/                # cn, formatos
+    └── ui/                 # Button, Badge, Modal, Feedback, iconos
 ```
 
 ---
 
 ## 5. Convenciones
 
-- Componentes de **función** + hooks; estado global con **zustand** (`store.ts` por entidad).
-- **HTTP solo** en `entities/*/api.ts` o `features/*/api.ts`; el cliente axios vive en
-  `shared/api/http.ts` e inyecta el `Bearer` token (excluyendo login/registro).
-- **Datos del servidor** vía `api.ts`; **estado** en `store.ts`.
-- **UI reutilizable** en `shared/ui` (Radix + `class-variance-authority` + Tailwind).
-- Rutas en `app/AppRouter.tsx`; rutas privadas protegidas con `RequireAuth`.
+- Componentes de **función** + hooks; el estado de sesión vive en `entities/session`
+  (React Context) y la caché del mapa en `entities/map/useMapa.ts`.
+- **HTTP solo** en `entities/*/api.ts`; el cliente axios vive en
+  `shared/api/http.ts` e inyecta el token `Authorization: Token …` de DRF.
+- **Datos del servidor** vía `api.ts`; el payload del mapa se comparte entre
+  páginas con una caché en memoria para no repetir la petición.
+- **UI reutilizable** en `shared/ui` (Tailwind + componentes propios).
+- Rutas en `app/App.tsx` con React Router; `/admin` redirige a `/login` sin sesión.
 - Evitar `../../../`; usar el alias **`@/`**.
 - Sin lógica de negocio en los componentes de presentación: usar stores/API.
 

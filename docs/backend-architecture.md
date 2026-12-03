@@ -189,10 +189,17 @@ plans/
 | App | Responsabilidad | Capas |
 |-----|-----------------|-------|
 | `core` | `GET /api/health/`: estado de la API, PostgreSQL y PostGIS | `selectors.py` + `views.py` delgada |
-| `lugares` | Modelo espacial `Lugar` (punto/línea/polígono, WGS84) y admin con mapa | `models.py` + `admin.py`; API GeoJSON pendiente |
+| `lugares` | Modelos espaciales (capas, estilos, zonas, posiciones, elementos, rutas, tours, 3D), API GeoJSON, admin con mapa y `seed_sig` | `models.py`, `selectors.py`, `views.py`, `admin.py`, `management/commands/` |
+| `usuarios` | Perfil/rol de usuario, login por token DRF y API de administración de usuarios | `models.py`, `services.py`, `selectors.py`, `views.py` |
 
-Próximos pasos: agregar `selectors.py` para consultas espaciales, `serializers.py`
-para GeoJSON y views para búsquedas por capa/radio.
+Los assets fijos viven en `apps/lugares/static/lugares/` y se sirven con
+`static()` (Django/WhiteNoise). La foto editable de la FUP usa
+`Posicion.foto` (`ImageField`) y `MEDIA_ROOT`; Nginx sirve `/media/` en
+producción desde el volumen compartido `media_data`.
+
+El payload del visor (`/api/mapa/`) se arma en `lugares/selectors.py` para que las
+vistas queden delgadas. La autenticación usa `rest_framework.authtoken`; las
+vistas de administración exigen `IsAdminUser`.
 
 > Regla de migración incremental: por cada endpoint nuevo, extraer primero la lógica
 > a un Service/Selector y dejar la View/Serializer como fachada.
