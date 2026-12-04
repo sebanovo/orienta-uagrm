@@ -2,6 +2,7 @@ export {
   fetchCercanos,
   fetchMapa,
   fetchRecursos,
+  fetchRutaDesde,
   fetchRutaDistancia,
   fetchZonasContiene,
 } from "./api";

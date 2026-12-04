@@ -177,6 +177,11 @@ MAP_DEFAULT_LAT = float(env("MAP_DEFAULT_LAT", "-17.77738"))
 MAP_DEFAULT_LON = float(env("MAP_DEFAULT_LON", "-63.19173"))
 MAP_DEFAULT_ZOOM = int(env("MAP_DEFAULT_ZOOM", "16"))
 
+# ── Ruteo peatonal (OSRM, perfil foot) ───────────────────────────────────────
+# Servidor público de OpenStreetMap Alemania; se puede apuntar a uno propio.
+OSRM_URL = env("OSRM_URL", "https://routing.openstreetmap.de/routed-foot")
+OSRM_TIMEOUT = float(env("OSRM_TIMEOUT", "8"))
+
 # ── WebSocket / canales ──────────────────────────────────────────────────────
 # En Docker se usa Redis; para ejecutar el backend sin Redis:
 #   CHANNEL_LAYER_BACKEND=memory

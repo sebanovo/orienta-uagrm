@@ -4,6 +4,7 @@ import type {
   CercanosResponse,
   MapaPayload,
   Recursos,
+  Ruta,
   RutaDistanciaResponse,
   ZonasContieneResponse,
 } from "./types";
@@ -56,5 +57,21 @@ export async function fetchRutaDistancia(
   const { data } = await http.get<RutaDistanciaResponse>(
     `/rutas/${slug}/distancia/`,
   );
+  return data;
+}
+
+/** Ruta a pie desde la ubicación del usuario hasta un destino. */
+export async function fetchRutaDesde(params: {
+  origen: { lat: number; lng: number };
+  destino: { lat: number; lng: number; nombre: string };
+}): Promise<Ruta> {
+  const search = new URLSearchParams({
+    lat: String(params.origen.lat),
+    lng: String(params.origen.lng),
+    destino_lat: String(params.destino.lat),
+    destino_lng: String(params.destino.lng),
+    destino_nombre: params.destino.nombre,
+  });
+  const { data } = await http.get<Ruta>(`/rutas/calcular/?${search.toString()}`);
   return data;
 }

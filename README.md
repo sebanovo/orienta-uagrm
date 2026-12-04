@@ -143,7 +143,7 @@ Fuentes incluidas:
 - `uagrm_edificios.geojson`: 264 features OSM; 199 edificios dentro del campus.
 - `capa07_fup.geojson`: punto de la Federación Universitaria de Profesores.
 - `modelo/edificio_fup_web.glb`: modelo 3D de la FUP.
-- `pdf/`: plantas baja, primer y segundo piso.
+- `pdf/`: planos del edificio FUP (planta baja y primer piso), `FUP_Planos_Completos.pdf`.
 
 El esquema completo está documentado en
 **[docs/sig/base-de-datos.md](docs/sig/base-de-datos.md)**.

@@ -29,7 +29,7 @@ export function PlanosModal({
       open={open}
       onClose={onClose}
       title="Planos del Edificio FUP"
-      subtitle="Planta baja, primer y segundo piso"
+      subtitle={modelo.planos.map((item) => item.nivel).join(" · ")}
       size="lg"
     >
       <div className="p-4">

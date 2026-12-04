@@ -11,6 +11,8 @@ urlpatterns = [
     path("zonas/contiene/", views.zonas_contiene_view, name="zonas-contiene"),
     path("capas/", views.capas_view, name="capas"),
     path("estadisticas/", views.estadisticas_view, name="estadisticas"),
+    # Antes de rutas/<slug>/ para que "calcular" no se lea como un slug.
+    path("rutas/calcular/", views.ruta_calcular_view, name="ruta-calcular"),
     path("rutas/<slug:slug>/", views.ruta_detalle_view, name="ruta-detalle"),
     path(
         "rutas/<slug:slug>/distancia/",

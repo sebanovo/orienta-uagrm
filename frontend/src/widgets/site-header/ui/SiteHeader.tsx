@@ -55,10 +55,13 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <BotonSesion className="hidden lg:inline-flex" />
           {enVisor ? null : (
-            <ButtonLink to={ROUTES.mapa} className="hidden tablet:inline-flex">
-            <Icon name="map" className="size-5" />
-            Abrir mapa
-          </ButtonLink>
+            <ButtonLink
+              to={ROUTES.mapa}
+              className="inline-flex size-11 p-0 lg:size-auto lg:px-5 lg:py-3"
+            >
+              <Icon name="map" className="size-5" />
+              <span className="hidden lg:inline">Abrir mapa</span>
+            </ButtonLink>
           )}
           <button
             ref={boton}
@@ -83,16 +86,6 @@ export function SiteHeader() {
         <div className="flex flex-col gap-1">
           <EnlacesNav onNavegar={cerrar} />
           <BotonSesion onClick={cerrar} className="mt-2 flex lg:hidden" />
-          {enVisor ? null : (
-            <ButtonLink
-            to={ROUTES.mapa}
-            onClick={cerrar}
-            className="mt-2 flex tablet:hidden"
-          >
-            <Icon name="map" className="size-5" />
-            Abrir mapa
-          </ButtonLink>
-          )}
         </div>
       </nav>
     </header>

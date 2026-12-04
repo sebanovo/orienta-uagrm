@@ -11,10 +11,11 @@ import json
 from collections import Counter
 
 from django.conf import settings
-from django.contrib.gis.geos import Point
+from django.contrib.gis.geos import LineString, Point
 from django.db.models import Count, Q
 from django.templatetags.static import static
 
+from .clients import RuteoNoDisponible, ruta_peatonal_osrm
 from .models import (
     Capa,
     ElementoMapa,
@@ -122,7 +123,6 @@ def recursos_publicos() -> dict:
         "planos": {
             "planta_baja": url_estatica("lugares/planos/planta-baja.pdf"),
             "primer_piso": url_estatica("lugares/planos/primer-piso.pdf"),
-            "segundo_piso": url_estatica("lugares/planos/segundo-piso.pdf"),
         },
     }
 
@@ -297,13 +297,16 @@ def serializar_modelo(modelo: Modelo3D) -> dict:
         "archivo": url_estatica(modelo.archivo),
         "lat": modelo.geom.y,
         "lng": modelo.geom.x,
+        # Solo los niveles que tienen plano cargado.
         "planos": [
-            {"nivel": "Planta baja", "archivo": url_estatica(modelo.plano_pb)},
-            {"nivel": "Primer piso", "archivo": url_estatica(modelo.plano_p1)},
-            {"nivel": "Segundo piso", "archivo": url_estatica(modelo.plano_p2)},
-        ]
-        if any([modelo.plano_pb, modelo.plano_p1, modelo.plano_p2])
-        else [],
+            {"nivel": nivel, "archivo": url_estatica(ruta)}
+            for nivel, ruta in (
+                ("Planta baja", modelo.plano_pb),
+                ("Primer piso", modelo.plano_p1),
+                ("Segundo piso", modelo.plano_p2),
+            )
+            if ruta
+        ],
     }
 
 
@@ -589,3 +592,124 @@ def zonas_que_contienen(*, lat: float, lng: float) -> list[dict]:
             activa=True, geom__contains=punto
         ).order_by("nombre")
     ]
+
+
+# ── Ruteo peatonal desde la ubicación del usuario ────────────────────────────
+
+_GIRO = {
+    "left": "Gira a la izquierda",
+    "right": "Gira a la derecha",
+    "slight left": "Gira levemente a la izquierda",
+    "slight right": "Gira levemente a la derecha",
+    "sharp left": "Gira bruscamente a la izquierda",
+    "sharp right": "Gira bruscamente a la derecha",
+    "straight": "Sigue derecho",
+    "uturn": "Da la vuelta",
+}
+
+
+def _instruccion(paso: dict, destino_nombre: str) -> str:
+    maniobra = paso.get("maneuver", {})
+    tipo = maniobra.get("type", "")
+    calle = paso.get("name") or ""
+    metros = round(paso.get("distance", 0))
+
+    if tipo == "arrive":
+        return f"Llegaste a {destino_nombre}."
+    if tipo == "depart":
+        texto = f"Sal por {calle}" if calle else "Comienza a caminar"
+    elif tipo in ("roundabout", "rotary", "exit roundabout", "exit rotary"):
+        salida = maniobra.get("exit")
+        texto = (
+            f"En la rotonda, toma la salida {salida}" if salida else "Cruza la rotonda"
+        )
+    else:
+        texto = _GIRO.get(maniobra.get("modifier", ""), "Continúa")
+        if calle:
+            texto += f" por {calle}"
+    return f"{texto} y avanza {metros} m." if metros else f"{texto}."
+
+
+def _longitud_m(linea) -> float:
+    return linea.transform(32720, clone=True).length
+
+
+def calcular_ruta_peatonal(
+    *,
+    origen: tuple[float, float],
+    destino: tuple[float, float],
+    destino_nombre: str,
+) -> dict:
+    """Ruta a pie desde un punto (lat, lng) hasta otro, con pasos en español.
+
+    Usa OSRM sobre la red peatonal de OpenStreetMap. Si el servicio no
+    responde, devuelve una línea recta para no dejar al usuario sin guía.
+    Devuelve la misma forma que `serializar_ruta`.
+    """
+    o_lat, o_lng = origen
+    d_lat, d_lng = destino
+    pasos: list[dict] = []
+    try:
+        osrm = ruta_peatonal_osrm(origen=(o_lng, o_lat), destino=(d_lng, d_lat))
+        # OSRM ajusta los extremos a la calle; se unen a los puntos reales.
+        coords = [
+            (o_lng, o_lat),
+            *map(tuple, osrm["geometry"]["coordinates"]),
+            (d_lng, d_lat),
+        ]
+        for indice, paso in enumerate(osrm["legs"][0]["steps"], start=1):
+            lng, lat = paso["maneuver"]["location"]
+            pasos.append(
+                {
+                    "orden": indice,
+                    "tipo": paso["maneuver"]["type"],
+                    "instruccion": _instruccion(paso, destino_nombre),
+                    "distancia_m": round(paso.get("distance", 0)),
+                    "lat": lat,
+                    "lng": lng,
+                }
+            )
+        fuente = "osrm"
+    except RuteoNoDisponible:
+        coords = [(o_lng, o_lat), (d_lng, d_lat)]
+        fuente = "linea_recta"
+
+    linea = LineString(coords, srid=4326)
+    distancia = round(_longitud_m(linea))
+    if fuente == "linea_recta":
+        pasos = [
+            {
+                "orden": 1,
+                "tipo": "depart",
+                "instruccion": (
+                    f"Camina hacia {destino_nombre}, a {distancia} m en línea recta."
+                ),
+                "distancia_m": distancia,
+                "lat": o_lat,
+                "lng": o_lng,
+            },
+            {
+                "orden": 2,
+                "tipo": "arrive",
+                "instruccion": f"Llegaste a {destino_nombre}.",
+                "distancia_m": 0,
+                "lat": d_lat,
+                "lng": d_lng,
+            },
+        ]
+
+    return {
+        "id": 0,
+        "slug": "desde-mi-ubicacion",
+        "nombre": f"Ruta a {destino_nombre}",
+        "descripcion": "Ruta a pie calculada desde tu ubicación.",
+        "distancia_m": distancia,
+        "distancia_calculada_m": distancia,
+        "duracion_min": max(1, round(distancia / 75)),
+        "accesible": False,
+        "fuente": fuente,
+        "geometria": _geometria(linea),
+        "origen": {"nombre": "Tu ubicación", "lat": o_lat, "lng": o_lng},
+        "destino": {"nombre": destino_nombre, "lat": d_lat, "lng": d_lng},
+        "pasos": pasos,
+    }

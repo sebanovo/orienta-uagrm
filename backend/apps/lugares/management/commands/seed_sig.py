@@ -748,7 +748,7 @@ class Command(BaseCommand):
                 "geom": fup.geom,
                 "plano_pb": "lugares/planos/planta-baja.pdf",
                 "plano_p1": "lugares/planos/primer-piso.pdf",
-                "plano_p2": "lugares/planos/segundo-piso.pdf",
+                "plano_p2": "",
                 "activo": True,
                 "orden": 1,
             },

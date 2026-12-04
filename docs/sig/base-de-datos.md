@@ -181,7 +181,9 @@ posicion: UNIQUE (codigo)
 - **Rutas:** `ruta.geom` es una `LineString`; los pasos se guardan en
   `paso_ruta` para la guía por voz.
 - **Modelo 3D:** `modelo_3d.archivo` apunta al GLB servido por el frontend;
-  `plano_pb`, `plano_p1` y `plano_p2` apuntan a los PDF de plantas.
+  `plano_pb`, `plano_p1` y `plano_p2` apuntan a los PDF de plantas (el FUP
+  tiene planta baja y primer piso; `plano_p2` queda vacío). Referencia:
+  `docs/sig/pdf/FUP_Planos_Completos.pdf`.
 
 ## 6. Consultas espaciales de ejemplo
 

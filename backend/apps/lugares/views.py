@@ -12,13 +12,13 @@ from . import selectors
 from .models import Ruta
 
 
-def _coordenadas(request):
+def _coordenadas(request, prefijo: str = ""):
     try:
-        lat = float(request.query_params.get("lat", ""))
-        lng = float(request.query_params.get("lng", ""))
+        lat = float(request.query_params.get(f"{prefijo}lat", ""))
+        lng = float(request.query_params.get(f"{prefijo}lng", ""))
     except (TypeError, ValueError):
         return None, Response(
-            {"detail": "Los parámetros lat y lng son obligatorios."},
+            {"detail": f"Los parámetros {prefijo}lat y {prefijo}lng son obligatorios."},
             status=status.HTTP_400_BAD_REQUEST,
         )
     if not (math.isfinite(lat) and math.isfinite(lng)):
@@ -110,6 +110,28 @@ def zonas_contiene_view(request):
             "total": len(zonas),
             "zonas": zonas,
         }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def ruta_calcular_view(request):
+    """Ruta a pie desde la ubicación del usuario (lat/lng) hasta un destino.
+
+    Parámetros: `lat`, `lng` (origen), `destino_lat`, `destino_lng` y
+    `destino_nombre` (opcional).
+    """
+    origen, error = _coordenadas(request)
+    if error:
+        return error
+    destino, error = _coordenadas(request, prefijo="destino_")
+    if error:
+        return error
+    nombre = (request.query_params.get("destino_nombre") or "tu destino")[:120]
+    return Response(
+        selectors.calcular_ruta_peatonal(
+            origen=origen, destino=destino, destino_nombre=nombre
+        )
     )
 
 

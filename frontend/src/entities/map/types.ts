@@ -95,6 +95,8 @@ export interface Ruta {
   distancia_m: number;
   duracion_min: number;
   accesible: boolean;
+  /** Solo en rutas calculadas desde la ubicación del usuario. */
+  fuente?: "osrm" | "linea_recta";
   geometria: LineString;
   origen: { nombre: string; lat: number; lng: number } | null;
   destino: { nombre: string; lat: number; lng: number } | null;
@@ -167,7 +169,6 @@ export interface Recursos {
   planos: {
     planta_baja: string;
     primer_piso: string;
-    segundo_piso: string;
   };
 }
 

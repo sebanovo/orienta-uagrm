@@ -25,6 +25,7 @@ import {
 import type { Geometry } from "geojson";
 
 import {
+  fetchRutaDesde,
   useMapa,
   type ElementoProperties,
   type MapaBase,
@@ -100,6 +101,31 @@ function centroGeometria(geometry: Geometry, fallback: [number, number]): [numbe
   ];
 }
 
+interface Destino {
+  lat: number;
+  lng: number;
+  nombre: string;
+}
+
+/** Distancia en metros entre dos puntos WGS84 (fórmula del haversine). */
+function distanciaM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+/** Zoom que deja ver la ruta completa según su largo. */
+function zoomParaRuta(metros: number) {
+  if (metros > 4_000) return 14;
+  if (metros > 1_500) return 15;
+  if (metros > 600) return 16;
+  return 17;
+}
+
 function speak(text: string) {
   if (!("speechSynthesis" in window)) {
     return;
@@ -126,7 +152,8 @@ export function MapPage() {
   const [showZonas, setShowZonas] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [basemapOpen, setBasemapOpen] = useState(false);
-  const [routeActive, setRouteActive] = useState(false);
+  const [rutaActiva, setRutaActiva] = useState<Ruta | null>(null);
+  const [calculandoRuta, setCalculandoRuta] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [floorOpen, setFloorOpen] = useState(false);
   const [activePlan, setActivePlan] = useState(0);
@@ -137,7 +164,7 @@ export function MapPage() {
   const [copied, setCopied] = useState(false);
   const [spatialOpen, setSpatialOpen] = useState(false);
   const [liveEnabled, setLiveEnabled] = useState(false);
-  const [liveError, setLiveError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const lastQueryRef = useRef("");
   const watchRef = useRef<number | null>(null);
   const live = useLivePositions(liveEnabled && Boolean(user));
@@ -149,12 +176,12 @@ export function MapPage() {
     }
     if (!user) {
       setLiveEnabled(false);
-      setLiveError("Inicia sesión para compartir tu ubicación en vivo.");
+      setAviso("Inicia sesión para compartir tu ubicación en vivo.");
       return;
     }
     if (!navigator.geolocation) {
       setLiveEnabled(false);
-      setLiveError("Tu navegador no soporta geolocalización.");
+      setAviso("Tu navegador no soporta geolocalización.");
       return;
     }
 
@@ -172,7 +199,7 @@ export function MapPage() {
         );
       },
       () => {
-        setLiveError("No se pudo obtener tu ubicación para el modo en vivo.");
+        setAviso("No se pudo obtener tu ubicación para el modo en vivo.");
         setLiveEnabled(false);
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 },
@@ -189,19 +216,35 @@ export function MapPage() {
   useEffect(() => {
     if (liveEnabled && live.status === "error") {
       setLiveEnabled(false);
-      setLiveError(
+      setAviso(
         "El WebSocket no pudo autenticarse. Inicia sesión nuevamente.",
       );
     }
   }, [live.status, liveEnabled]);
 
   useEffect(() => {
-    if (!liveError) {
+    if (!aviso) {
       return;
     }
-    const timer = window.setTimeout(() => setLiveError(null), 5_000);
+    const timer = window.setTimeout(() => setAviso(null), 5_000);
     return () => window.clearTimeout(timer);
-  }, [liveError]);
+  }, [aviso]);
+
+  useEffect(() => {
+    if (!rutaActiva?.fuente || liveEnabled || !navigator.geolocation) {
+      return;
+    }
+    const id = navigator.geolocation.watchPosition(
+      (position) =>
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        }),
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 5_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [rutaActiva, liveEnabled]);
 
   useEffect(() => {
     setQuery(searchParams.get("q") ?? "");
@@ -389,40 +432,128 @@ export function MapPage() {
   const toggleLive = () => {
     if (liveEnabled) {
       setLiveEnabled(false);
-      setLiveError(null);
+      setAviso(null);
       return;
     }
     if (!user) {
-      setLiveError("Inicia sesión para compartir tu ubicación en vivo.");
+      setAviso("Inicia sesión para compartir tu ubicación en vivo.");
       return;
     }
     if (!window.isSecureContext) {
-      setLiveError(
+      setAviso(
         "La geolocalización requiere HTTPS o ejecutar en localhost.",
       );
       return;
     }
-    setLiveError(null);
+    setAviso(null);
     setLiveEnabled(true);
   };
 
   const openSpatial = () => {
     setSpatialOpen(true);
     setSelected(null);
-    setRouteActive(false);
+    setRutaActiva(null);
+  };
+
+  const destinoSeleccionado = (): Destino | null => {
+    if (!data || !selected) {
+      return null;
+    }
+    if (selected.kind === "posicion") {
+      const feature = data.posiciones.features.find(
+        (f) => f.properties?.id === selected.item.id,
+      );
+      if (!feature) {
+        return null;
+      }
+      const [lng, lat] = feature.geometry.coordinates;
+      return { lat, lng, nombre: selected.item.nombre };
+    }
+    const feature = data.elementos.features.find(
+      (f) => f.properties?.id === selected.item.id,
+    );
+    if (!feature) {
+      return null;
+    }
+    const [lng, lat] = centroGeometria(feature.geometry, [
+      data.centro.lng,
+      data.centro.lat,
+    ]);
+    return { lat, lng, nombre: selected.item.nombre };
+  };
+
+  const mostrarRuta = (nueva: Ruta) => {
+    setRutaActiva(nueva);
+    setSpatialOpen(false);
+    setSelected(null);
+    const { origen, destino } = nueva;
+    if (origen && destino) {
+      setFocus({
+        lat: (origen.lat + destino.lat) / 2,
+        lng: (origen.lng + destino.lng) / 2,
+        zoom: zoomParaRuta(nueva.distancia_m),
+        nonce: Date.now(),
+      });
+    }
+  };
+
+  // Sin GPS solo queda la ruta de ejemplo, y solo si va al mismo destino.
+  const sinUbicacion = (motivo: string, destino: Destino) => {
+    const mismoDestino =
+      ruta?.destino && distanciaM(ruta.destino, destino) < 5;
+    if (ruta && mismoDestino) {
+      mostrarRuta(ruta);
+      setAviso(`${motivo} Se muestra la ruta de ejemplo desde ${ruta.origen?.nombre ?? "el campus"}.`);
+      return;
+    }
+    setAviso(motivo);
   };
 
   const startRoute = () => {
-    if (!ruta) {
+    const destino = destinoSeleccionado() ?? ruta?.destino ?? null;
+    if (!destino || calculandoRuta) {
       return;
     }
-    setRouteActive(true);
-    setSpatialOpen(false);
-    setSelected(null);
-    const punto = ruta.origen ?? ruta.destino;
-    if (punto) {
-      setFocus({ lat: punto.lat, lng: punto.lng, zoom: 17, nonce: Date.now() });
+    if (!window.isSecureContext || !navigator.geolocation) {
+      sinUbicacion(
+        "Este navegador no permite leer tu ubicación (requiere HTTPS).",
+        destino,
+      );
+      return;
     }
+    setCalculandoRuta(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const origen = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
+        setUserLocation(origen);
+        try {
+          const nueva = await fetchRutaDesde({ origen, destino });
+          mostrarRuta(nueva);
+          if (nueva.fuente === "linea_recta") {
+            setAviso(
+              "No se pudo calcular el camino por calles; se muestra la dirección en línea recta.",
+            );
+          }
+        } catch {
+          setAviso("No se pudo calcular la ruta. Intenta de nuevo.");
+        } finally {
+          setCalculandoRuta(false);
+        }
+      },
+      (error) => {
+        setCalculandoRuta(false);
+        sinUbicacion(
+          error.code === error.PERMISSION_DENIED
+            ? "Permite el acceso a tu ubicación para calcular la ruta."
+            : "No se pudo obtener tu ubicación.",
+          destino,
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 10_000 },
+    );
   };
 
   const share = async () => {
@@ -438,8 +569,8 @@ export function MapPage() {
   const toggleVoice = () => {
     setVoiceOn((current) => {
       const next = !current;
-      if (next && ruta?.pasos[0]) {
-        speak(ruta.pasos[0].instruccion);
+      if (next && rutaActiva?.pasos[0]) {
+        speak(rutaActiva.pasos[0].instruccion);
       }
       return next;
     });
@@ -498,7 +629,7 @@ export function MapPage() {
             : null
         }
         focus={focus}
-        route={routeActive ? ruta : null}
+        route={rutaActiva}
         userLocation={userLocation}
         livePositions={live.positions}
         currentUserId={user?.id}
@@ -565,10 +696,10 @@ export function MapPage() {
               <button
                 type="button"
                 onClick={startRoute}
-                disabled={!ruta}
+                disabled={(!ruta && !selected) || calculandoRuta}
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-slate-100 disabled:opacity-40"
-                aria-label="Cómo llegar"
-                title={ruta ? `Cómo llegar: ${ruta.nombre}` : "Cómo llegar"}
+                aria-label="Cómo llegar desde mi ubicación"
+                title={`Cómo llegar a ${selected?.item.nombre ?? ruta?.destino?.nombre ?? "destino"} desde tu ubicación`}
               >
                 <span className="grid h-5 w-5 rotate-45 place-items-center rounded-[4px] bg-primary text-white">
                   <CornerUpRight className="h-3.5 w-3.5 -rotate-45" />
@@ -676,7 +807,13 @@ export function MapPage() {
       {selected ? (
         <FeaturePanel
           selected={selected}
-          ruta={ruta}
+          distanciaUsuario={(() => {
+            const destino = destinoSeleccionado();
+            return userLocation && destino
+              ? Math.round(distanciaM(userLocation, destino))
+              : null;
+          })()}
+          calculandoRuta={calculandoRuta}
           onClose={() => setSelected(null)}
           onRoute={startRoute}
           on3D={() => navigate("/recorrido-3d")}
@@ -689,14 +826,15 @@ export function MapPage() {
         />
       ) : null}
 
-      {routeActive && ruta ? (
+      {rutaActiva ? (
         <RoutePanel
-          ruta={ruta}
+          key={`${rutaActiva.slug}-${rutaActiva.distancia_m}`}
+          ruta={rutaActiva}
           voiceOn={voiceOn}
           onToggleVoice={toggleVoice}
           onSpeak={speak}
           onClose={() => {
-            setRouteActive(false);
+            setRutaActiva(null);
             setVoiceOn(false);
             window.speechSynthesis?.cancel();
           }}
@@ -736,9 +874,9 @@ export function MapPage() {
         </div>
       ) : null}
 
-      {liveError ? (
+      {aviso ? (
         <div className="absolute inset-x-3 bottom-24 z-40 mx-auto max-w-md rounded-2xl border border-rose-200 bg-white px-4 py-3 text-center text-xs font-medium text-rose-700 shadow-xl sm:bottom-20">
-          {liveError}
+          {aviso}
         </div>
       ) : null}
 
@@ -837,7 +975,8 @@ function MapToolButton({
 
 function FeaturePanel({
   selected,
-  ruta,
+  distanciaUsuario,
+  calculandoRuta,
   onClose,
   onRoute,
   on3D,
@@ -846,7 +985,8 @@ function FeaturePanel({
   copied,
 }: {
   selected: Selected;
-  ruta: Ruta | null;
+  distanciaUsuario: number | null;
+  calculandoRuta: boolean;
   onClose: () => void;
   onRoute: () => void;
   on3D: () => void;
@@ -921,18 +1061,18 @@ function FeaturePanel({
                 {item.horario}
               </span>
             ) : null}
-            {isFup && ruta ? (
+            {distanciaUsuario !== null ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-700">
                 <Navigation className="h-3.5 w-3.5" />
-                A {formatDistance(ruta.distancia_m)} ({ruta.duracion_min} min)
+                A {formatDistance(distanciaUsuario)} de ti (en línea recta)
               </span>
             ) : null}
           </div>
 
           <div className="mt-4 flex gap-2">
-            <Button className="flex-1" size="sm" onClick={onRoute}>
-              <Navigation className="h-4 w-4" />
-              Cómo llegar
+            <Button className="flex-1" size="sm" onClick={onRoute} disabled={calculandoRuta}>
+              {calculandoRuta ? <Spinner className="h-4 w-4" /> : <Navigation className="h-4 w-4" />}
+              {calculandoRuta ? "Calculando…" : "Cómo llegar"}
             </Button>
             {isFup ? (
               <Button variant="secondary" size="sm" onClick={on3D}>
@@ -1065,9 +1205,9 @@ function FeaturePanel({
         )}
 
         <div className="mt-5 flex gap-2">
-          <Button className="flex-1" size="sm" onClick={onRoute}>
-            <Navigation className="h-4 w-4" />
-            Cómo llegar
+          <Button className="flex-1" size="sm" onClick={onRoute} disabled={calculandoRuta}>
+            {calculandoRuta ? <Spinner className="h-4 w-4" /> : <Navigation className="h-4 w-4" />}
+            {calculandoRuta ? "Calculando…" : "Cómo llegar"}
           </Button>
           <Button variant="secondary" size="sm" onClick={onShare}>
             <Share2 className="h-4 w-4" />
@@ -1094,10 +1234,11 @@ function RoutePanel({
 }) {
   const [step, setStep] = useState(0);
   const actual = ruta.pasos[step];
+  const desdeUsuario = Boolean(ruta.fuente);
 
   return (
     <PanelFlotante
-      etiqueta="Ruta a Edificio FUP"
+      etiqueta={ruta.nombre}
       etiquetaCerrar="Cerrar ruta"
       lado="izquierda"
       onClose={onClose}
@@ -1105,12 +1246,12 @@ function RoutePanel({
       <div className="border-b border-slate-100 p-5 pr-16">
         <div>
           <p className="text-[10px] font-semibold tracking-[0.14em] text-blue-600 uppercase">
-            Ruta accesible
+            {desdeUsuario ? "A pie desde tu ubicación" : "Ruta accesible"}
           </p>
-          <h2 className="mt-0.5 text-lg font-bold text-slate-900">Ruta a Edificio FUP</h2>
+          <h2 className="mt-0.5 text-lg font-bold text-slate-900">{ruta.nombre}</h2>
           <p className="mt-1 text-xs text-slate-500">
-            {ruta.duracion_min} min · {ruta.distancia_m} m ·{" "}
-            {ruta.accesible ? "Con rampas" : "Sin rampas"}
+            {ruta.duracion_min} min · {formatDistance(ruta.distancia_m)}
+            {desdeUsuario ? "" : ` · ${ruta.accesible ? "Con rampas" : "Sin rampas"}`}
           </p>
         </div>
       </div>
@@ -1177,11 +1318,20 @@ function RoutePanel({
 
         <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
           <span className="flex items-center gap-1.5">
-            <Accessibility className="h-4 w-4 text-emerald-600" />
-            Ruta accesible
+            {desdeUsuario ? (
+              <>
+                <Navigation className="h-4 w-4 text-blue-600" />
+                {ruta.fuente === "osrm" ? "Por calles y senderos (OpenStreetMap)" : "En línea recta"}
+              </>
+            ) : (
+              <>
+                <Accessibility className="h-4 w-4 text-emerald-600" />
+                Ruta accesible
+              </>
+            )}
           </span>
           <span className="font-semibold text-slate-700">
-            {ruta.distancia_m} m
+            {formatDistance(ruta.distancia_m)}
           </span>
         </div>
       </div>
