@@ -35,7 +35,8 @@ while True:
 PY
 
 python manage.py migrate --noinput
-python manage.py ensure_superuser
+echo "[entrypoint] garantizando administrador desde .env..."
+sh /app/ensure_admin.sh
 python manage.py seed_sig
 
 exec "$@"

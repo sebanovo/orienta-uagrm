@@ -117,15 +117,18 @@ DJANGO_SUPERUSER_PASSWORD=tu-clave-segura
 
 El valor real está en el `.env` local (no se versiona).
 
-El comando `ensure_superuser` se ejecuta en cada arranque y es idempotente. En
+El comando `ensure_superuser` se ejecuta en cada arranque mediante
+`backend/ensure_admin.sh` y usa las credenciales del `.env`; la contraseña se
+sincroniza en cada arranque, por lo que el `.env` es la fuente de verdad. En
 desarrollo se crean además 6 usuarios demo (sin contraseña utilizable) para
 poblar el panel. En producción `DEBUG=False` y no se crean usuarios demo.
 
-Para cambiar la contraseña del administrador:
+Para forzar la recarga del administrador sin reiniciar todo:
 
 ```bash
-docker compose -f docker-compose.dev.yml exec backend \
-  python manage.py ensure_superuser --reset-password
+docker compose -f docker-compose.dev.yml exec backend sh /app/ensure_admin.sh
+# o en producción:
+docker compose -f docker-compose.prod.yml exec backend sh /app/ensure_admin.sh
 ```
 
 ### Datos y siembra
