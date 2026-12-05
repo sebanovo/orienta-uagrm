@@ -42,7 +42,7 @@ services:
       - orienta_uagrm
 
   backend:
-    image: ${DOCKERHUB_USERNAME}/orienta-uagrm-backend:${IMAGE_TAG:-latest}
+    image: ${DOCKERHUB_USERNAME}/backend:${IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile.prod
@@ -81,7 +81,7 @@ services:
       - orienta_uagrm
 
   frontend:
-    image: ${DOCKERHUB_USERNAME}/orienta-uagrm-frontend:${IMAGE_TAG:-latest}
+    image: ${DOCKERHUB_USERNAME}/frontend:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
